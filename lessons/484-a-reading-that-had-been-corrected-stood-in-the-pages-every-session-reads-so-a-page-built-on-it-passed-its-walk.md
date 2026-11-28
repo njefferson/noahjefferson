@@ -1,0 +1,9 @@
+## 484 · A reading that had been corrected stood in the pages every session reads, so a page built on it passed its walk
+
+**Enforced by:** CHECKLIST requirements-before-the-walk — a page is walked against the requirements and the readings that are not the intent on the short page, read before the page's own answers, and a reading that has been corrected is put right on the page it stood on by the next page that touches that page
+
+**Recorded 2026-11-28.** A reading, that a switch of model had been ruled out, was corrected on 27 November, and on 28 November the same reading came back. A page drawn that morning made the top tier send every step in an app's session, because no run script could be launched there, and its third walk passed it with no gap. The walk read every typed message and the short page, and judged the page against the pages: the short page, the running page and the procedure said that no model command is typed and that no page waits for a tier, and the design's own fallback was the top tier sending every step. The correction stood only in the messages, and the requirements of 31 October to 2 November stood in the archive, which no session loads.
+
+**What is done now.** The short page holds the requirements every page is judged by, the requirements of 31 October to 2 November whole, and a list of readings that are not the intent. The checker's walk reads them before the page's own answers and names a page that breaks one. The lines that carried the corrected reading on the running page and in both copies of the procedure are put right and released with why, and the apps' side comes before the rest of the hub's list.
+
+**The general form.** A correction given in a message reaches no later session until it is written onto the page the corrected reading stood on, and a walk judges a page only against what it reads as the rule.

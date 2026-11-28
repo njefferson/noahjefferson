@@ -4,18 +4,17 @@ This page is made from `PROGRAM.md` by the list's own tool, `node program.mjs st
 
 ## Next
 
-6. The run script sends together the steps that share no file, and puts right what a checker named. P-645 open, P-648 open, P-649 open.
+7. Part 9, the apps' side. P-635 open, P-656 open.
 
 ## Open, in order
 
 - 5. Two settings outside the hub that bear on secrets and on the network, each put as an exact need. P-657 open, P-658 open.
-- 6. The run script sends together the steps that share no file, and puts right what a checker named. P-645 open, P-648 open, P-649 open.
-- 7. Part 3, a step put right without a new signature. P-628 open, P-653 open.
-- 8. Part 4, each rule told at the point of the act. P-631 open.
-- 9. Part 6, the requirements on a live page. P-632 open.
-- 10. Part 7, the read at a start cut to what applies. P-633 open.
-- 11. Part 8, one rule on the hub's main at GitHub. P-634 open.
-- 12. Part 9, the apps' side. P-635 open, P-656 open.
+- 7. Part 9, the apps' side. P-635 open, P-656 open.
+- 8. The run script sends together the steps that share no file, and puts right what a checker named. P-645 open, P-648 open, P-649 open.
+- 9. Part 3, a step put right without a new signature. P-628 open, P-653 open.
+- 10. Part 4, each rule told at the point of the act. P-631 open.
+- 11. Part 7, the read at a start cut to what applies. P-633 open.
+- 12. Part 8, one rule on the hub's main at GitHub. P-634 open.
 - 13. A read by an agent before a page exists. P-654 open.
 - 14. Whether the two holds drawn on 23 November 2026 are built. P-655 open.
 - 15. The other settings outside the hub, each made exact and tried. P-659 open.
@@ -25,6 +24,7 @@ This page is made from `PROGRAM.md` by the list's own tool, `node program.mjs st
 - 19. The doctrine's own lines. P-533 open, P-542 open.
 - 20. The plans page and the seed template. P-71 open, P-150 open, P-153 open, P-156 open, P-209 open, P-236 open, P-342 open, P-510 open, P-530 open, P-45 open, P-88 open, P-466 open, P-472 open, P-507 open, P-512 open, P-548 open, P-563 open, P-579 open.
 - 21. The open and the parked items in no piece, read against what has landed and placed. P-660 open.
+- 22. What the page of 28 November 2026 that put the requirements on the short page found and left. P-670 open.
 
 ## Landed
 
@@ -32,6 +32,7 @@ This page is made from `PROGRAM.md` by the list's own tool, `node program.mjs st
 - 2. Part 2, a page walked by a checker before the button.
 - 3. Part 5, the typed messages whole after a compaction.
 - 4. Where the work stands, kept in this list and told at the end of every run.
+- 6. Part 6, the requirements on a live page.
 
 ## What waits on the owner
 

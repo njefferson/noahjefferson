@@ -2,6 +2,14 @@
 
 Written on 19 November 2026, California time, on the top tier, from the record. It is the design that the pieces after it land, one at a time. It restores no retired gate as it was, and it removes no rule.
 
+## Read again on 28 November 2026
+
+The design was read against the requirements on the short page, and the parts named below rest on readings that are not the intent. No line below is removed; this part says what stands in their place.
+
+- Cause 1, part 1 with its words that no hold ties a page to a tier, and the first line of the order, which calls that piece the last run that needs a model command, take the model command typed by hand as the fault and a run with no model command as the aim. What failed in the way of switching tiers was the pages, which left too much to chance, so that the lower tier met surprises and judged them alone. The aim is a run proven before go, carried on the cheapest tier, with every surprise back to the top tier: the script is the means where it can be launched, and a switch at the right time is the means where it cannot.
+- What was ruled out keeps the top tier sending every step as the fallback of part 1. It is not the fallback: where the script cannot be launched, the run waits at the button for the switch to a lower tier, which sends a step only where the step before it ended as it should.
+- The order put part 9, the apps' side, last, and its paragraph put the path made clear before it. Apps that work are what the hub is for, and none of the pieces landed by 28 November reached an app's session, so part 6 and part 9 now come after the two settings and before the rest, as the list's part headed The order gives.
+
 ## What it rests on
 
 - The 52 requirements: `archive/plans/redesign-record.md`, lines 24 to 75, cited below as a line of the record.

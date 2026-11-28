@@ -576,3 +576,4 @@ and the filename carries it.
 - **§481** — [A pause awaiting a go-word or the button is a state the reply says in a fixed line, and is never a decision listed as nothing](lessons/481-a-pause-on-the-owners-message-is-a-state-the-reply-says-in-a-fixed-line-and-never-a-decision-listed-as-nothing.md)
 - **§482** — [A pull of the gates' clone inside a running plan changes the gates under its running steps](lessons/482-a-pull-of-the-gates-clone-inside-a-running-plan-changes-the-gates-under-its-running-steps.md)
 - **§483** — [A plan's end is not the goal, and a run past its price is a defect and not an outcome](lessons/483-a-plans-end-is-not-the-goal-and-a-run-past-its-price-is-a-defect-and-not-an-outcome.md)
+- **§484** — [A reading that had been corrected stood in the pages every session reads, so a page built on it passed its walk](lessons/484-a-reading-that-had-been-corrected-stood-in-the-pages-every-session-reads-so-a-page-built-on-it-passed-its-walk.md)
