@@ -1,0 +1,11 @@
+## 485 · An app's knowledge layer was built and no checker read it, so a page passed seven walks without the app's fact
+
+**Enforced by:** CHECKLIST knowledge-layer-at-the-walk — the checker reads the head of an app's instruction file, or that app's knowledge-layer item where no head is written, at every walk and check in that app, and a step that touches what a fact is about carries it
+
+**Recorded 2026-11-30.** A fact of one app, that every photograph Jefferson Photography Studio works on is a stacked macro photograph or an infrared photograph, had been given across sessions many times and was still not carried. On 30 November 2026 the first page drawn in that app's own session measured masks, made by a model built on visible-light photographs, on eight of the app's photographs, with two judges rating each mask, and no step said that any photograph was infrared. The page passed seven walks.
+
+The record had answered this on 2 November. The knowledge layer puts an app's essential facts at the head of its instruction file, has every step that touches them restate them, and has the review read every change against that head; the hub's half was marked done, and this app's half, P-22, stood open and named the app the infrared app, with nothing of stacked macros. The worker's and the checker's roles that replaced the review on 12 November do not load an app's instruction file, and the review file they read names no head, so even a head written in the app reached neither reader. A page drawn on the hub's side for the fact first put it on the short page, a fork of the app's fact into the hub, and the walk found the item the record already held.
+
+**What is done now.** The checker reads the head of an app's instruction file at every walk and check in that app, and that app's knowledge-layer item where no head is written; a step that touches what a fact is about and leaves it out is a gap. P-22 is titled for stacked macros and infrared and opens its acceptance with the fact, and its build is that app's next page after the one under way.
+
+**The general form.** A mechanism the record already holds is looked for before a new one is drawn, and a layer of facts that its readers do not load holds nothing.

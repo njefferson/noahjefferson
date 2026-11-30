@@ -25,6 +25,7 @@ This page is made from `PROGRAM.md` by the list's own tool, `node program.mjs st
 - 20. The plans page and the seed template. P-71 open, P-150 open, P-153 open, P-156 open, P-209 open, P-236 open, P-342 open, P-510 open, P-530 open, P-45 open, P-88 open, P-466 open, P-472 open, P-507 open, P-512 open, P-548 open, P-563 open, P-579 open.
 - 21. The open and the parked items in no piece, read against what has landed and placed. P-660 open.
 - 22. What the page of 28 November 2026 that put the requirements on the short page found and left. P-670 open.
+- 23. What the pages of 29 and 30 November 2026 found and left. P-671 open, P-672 open, P-673 open, P-674 open.
 
 ## Landed
 
@@ -47,5 +48,5 @@ This page is made from `PROGRAM.md` by the list's own tool, `node program.mjs st
 ## Outside the order
 
 - 21 items of the hub are parked: each waits on a choice or a setting that its own entry names.
-- 100 open items of the hub stand in no piece.
+- 99 open items of the hub stand in no piece.
 - 30 open items belong to other repositories: the hub and every app, on main and on staging where an app has one 1, the cloud environment 2, the hub and every app 1, the owner's preferences file, outside any repository 1, the owner's session settings 2, Jefferson-Photography-Studio 3, fauxplane 2, 3d-printing-pal 2, Intersecting-parallels 2, photo-pointer 2, MoleBridge 2, Cv-Thalweg 2, solve-ent 2, Quietkeep 1, Jefferson-Line 1, the six repositories the line says are unread, which it does not name; the siblings are listed in REPOS.md 1, the app repositories 1, the app the line names without a repository; the neighbouring lines of the queue name Jefferson-Photography-Studio 1, hub and each sibling 1.

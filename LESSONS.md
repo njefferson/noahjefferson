@@ -577,3 +577,4 @@ and the filename carries it.
 - **§482** — [A pull of the gates' clone inside a running plan changes the gates under its running steps](lessons/482-a-pull-of-the-gates-clone-inside-a-running-plan-changes-the-gates-under-its-running-steps.md)
 - **§483** — [A plan's end is not the goal, and a run past its price is a defect and not an outcome](lessons/483-a-plans-end-is-not-the-goal-and-a-run-past-its-price-is-a-defect-and-not-an-outcome.md)
 - **§484** — [A reading that had been corrected stood in the pages every session reads, so a page built on it passed its walk](lessons/484-a-reading-that-had-been-corrected-stood-in-the-pages-every-session-reads-so-a-page-built-on-it-passed-its-walk.md)
+- **§485** — [An app's knowledge layer was built and no checker read it, so a page passed seven walks without the app's fact](lessons/485-an-apps-knowledge-layer-was-built-and-no-checker-read-it-so-a-page-passed-seven-walks-without-the-apps-fact.md)

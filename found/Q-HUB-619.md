@@ -1,0 +1,3 @@
+Q-HUB-619: The move's setup script could not be placed on the environment of Jefferson Photography Studio on 30 November 2026: the environments service rejected the change, and the environment reads back with no setup script. The app's own start hook installs the hub at each start and its sessions list the hub's roles from their start, yet the move session put the script to the owner as a need.
+
+Fix in: `plans/native/skills/app-move/SKILL.md`. Where the environments service rejects the change and the app's own start hook installs the hub, the move says it is complete by that route and asks nothing of the owner.
