@@ -367,7 +367,8 @@ export const cases = [
     run(m, dir, h) {
       const file = join(h.tmp('dp-settings-'), 'settings.json');
       writeFileSync(file, JSON.stringify({ hooks: { Stop: [{ matcher: '', hooks: [{ type: 'command', command: 'echo foreign' }] }] }, other: 1 }));
-      const go = () => spawnSync('node', [join(dir, 'hook-dispatch.mjs'), '--install'], { encoding: 'utf8', timeout: 60000, env: { ...process.env, HOOK_DISPATCH_SETTINGS_FILE: file } });
+      const agents = h.tmp('dp-agents-');
+      const go = () => spawnSync('node', [join(dir, 'hook-dispatch.mjs'), '--install'], { encoding: 'utf8', timeout: 60000, env: { ...process.env, HOOK_DISPATCH_SETTINGS_FILE: file, HOOK_DISPATCH_AGENTS_DIR: agents } });
       const first = go();
       const second = go();
       const s = JSON.parse(readFileSync(file, 'utf8'));
@@ -1749,6 +1750,141 @@ export const cases = [
     },
   },
   {
+    name: 'roles at the user level: the install writes the hub\'s worker and checker',
+    guards: ['rl_install', 'rl_text'],
+    run(m, dir, h) {
+      const hub = hubCopy(h, dir);
+      mkdirSync(join(hub, 'plans', 'native', 'roles'), { recursive: true });
+      const WORKER = 'A planted worker role from the hub.\n';
+      const CHECKER = 'A planted checker role from the hub: where the words sent are a page\'s path and the word walk, the page is walked.\n';
+      writeFileSync(join(hub, 'plans', 'native', 'roles', 'worker.md'), WORKER);
+      writeFileSync(join(hub, 'plans', 'native', 'roles', 'checker.md'), CHECKER);
+      const settings = join(h.tmp('dp-settings-'), 'settings.json');
+      const agents = join(h.tmp('dp-agents-'), 'agents');
+      const go = () => spawnSync('node', [join(hub, 'hook-dispatch.mjs'), '--install'], { encoding: 'utf8', timeout: 60000, env: { ...process.env, HOME: h.tmp('dp-home-'), HOOK_DISPATCH_SETTINGS_FILE: settings, HOOK_DISPATCH_AGENTS_DIR: agents } });
+      const first = go();
+      const wrote = [existsSync(join(agents, 'worker.md')) ? readFileSync(join(agents, 'worker.md'), 'utf8') : null, existsSync(join(agents, 'checker.md')) ? readFileSync(join(agents, 'checker.md'), 'utf8') : null];
+      writeFileSync(join(agents, 'worker.md'), 'An older worker role.\n');
+      writeFileSync(join(agents, 'checker.md'), 'An older checker role.\n');
+      const second = go();
+      const again = [readFileSync(join(agents, 'worker.md'), 'utf8'), readFileSync(join(agents, 'checker.md'), 'utf8')];
+      return h.assertAll([
+        ['the install exits 0', first.status === 0 && second.status === 0, said(first) + said(second)],
+        ['it writes the hub\'s worker and checker into the agents folder with the hub\'s text', wrote[0] === WORKER && wrote[1] === CHECKER, JSON.stringify(wrote)],
+        ['a second run over an older copy writes the hub\'s text again', again[0] === WORKER && again[1] === CHECKER, JSON.stringify(again)],
+      ]);
+    },
+  },
+  {
+    name: 'roles at the user level: a start writes them',
+    guards: ['rl_start'],
+    run(m, dir, h) {
+      const hub = hubCopy(h, dir);
+      mkdirSync(join(hub, 'plans', 'native', 'roles'), { recursive: true });
+      const WORKER = 'A planted worker role from the hub, at a start.\n';
+      const CHECKER = 'A planted checker role from the hub, at a start: the word walk.\n';
+      writeFileSync(join(hub, 'plans', 'native', 'roles', 'worker.md'), WORKER);
+      writeFileSync(join(hub, 'plans', 'native', 'roles', 'checker.md'), CHECKER);
+      const home = h.tmp('dp-home-');
+      const start = disp(h, hub, 'SessionStart', { source: 'startup' }, { env: { HOME: home } });
+      const file = (n) => join(home, '.claude', 'agents', `${n}.md`);
+      const got = [existsSync(file('worker')) ? readFileSync(file('worker'), 'utf8') : null, existsSync(file('checker')) ? readFileSync(file('checker'), 'utf8') : null];
+      const agentHome = h.tmp('dp-home-');
+      disp(h, hub, 'SessionStart', { source: 'startup', agent_id: 'a1' }, { env: { HOME: agentHome } });
+      return h.assertAll([
+        ['a start exits 0', start.status === 0, said(start)],
+        ['a start leaves both roles in the home\'s agents folder with the hub\'s text', got[0] === WORKER && got[1] === CHECKER, JSON.stringify(got)],
+        ['an agent\'s start writes none', !existsSync(join(agentHome, '.claude', 'agents', 'worker.md')), ''],
+      ]);
+    },
+  },
+  {
+    name: 'walk hold: a launch folder with no checker of its own is held where the user-level checker speaks of the walk',
+    guards: ['wk_user'],
+    run(m, dir, h) {
+      const PAGE = '# A page\n\nOne step.\n';
+      const press = (userRole) => {
+        const w = world(h);
+        mkdirSync(join(w.home, '.claude', 'plans'), { recursive: true });
+        writeFileSync(w.plan, PAGE);
+        utimesSync(w.plan, new Date(Date.UTC(2026, 9, 1)), new Date(Date.UTC(2026, 9, 1)));
+        if (userRole !== null) { mkdirSync(join(w.home, '.claude', 'agents'), { recursive: true }); writeFileSync(join(w.home, '.claude', 'agents', 'checker.md'), userRole); }
+        const tr = h.transcript([typed(h, 0, 'Draw the page. Go.'), modelReply(h, 1, 'claude-fable-5-2')]);
+        return w.run(dir, call('ExitPlanMode', { plan: 'x' }, tr, { permission_mode: 'plan' }));
+      };
+      const speaks = press('A planted user-level role: where the words sent are a page\'s path and the word walk, the page is walked.\n');
+      const plain = press('A planted user-level role that speaks of no such send.\n');
+      const none = press(null);
+      return h.assertAll([
+        ['with no walk the button is refused with the walk hold\'s words where the user-level checker says the word walk', held(speaks, /^THE PAGE HAS NOT BEEN WALKED: /), said(speaks)],
+        ['it is not refused by the walk hold where the user-level checker\'s text does not say the word walk', passes(plain), said(plain)],
+        ['it is not refused by the walk hold where there is no user-level checker', passes(none), said(none)],
+      ]);
+    },
+  },
+  {
+    name: 'walk hold: a launch folder\'s own checker decides alone',
+    guards: ['wk_own'],
+    run(m, dir, h) {
+      const PAGE = '# A page\n\nOne step.\n';
+      const w = world(h);
+      mkdirSync(join(w.home, '.claude', 'plans'), { recursive: true });
+      writeFileSync(w.plan, PAGE);
+      utimesSync(w.plan, new Date(Date.UTC(2026, 9, 1)), new Date(Date.UTC(2026, 9, 1)));
+      mkdirSync(join(w.home, '.claude', 'agents'), { recursive: true });
+      writeFileSync(join(w.home, '.claude', 'agents', 'checker.md'), 'A planted user-level role: where the words sent are a page\'s path and the word walk, the page is walked.\n');
+      mkdirSync(join(w.launch, '.claude', 'agents'), { recursive: true });
+      writeFileSync(join(w.launch, '.claude', 'agents', 'checker.md'), 'A planted role of the launch folder that speaks of no such send.\n');
+      const tr = h.transcript([typed(h, 0, 'Draw the page. Go.'), modelReply(h, 1, 'claude-fable-5-2')]);
+      const r = w.run(dir, call('ExitPlanMode', { plan: 'x' }, tr, { permission_mode: 'plan' }));
+      return h.assertAll([
+        ['where the launch folder\'s own checker does not say the word walk and the user-level one does, the button is not refused by the walk hold', passes(r), said(r)],
+      ]);
+    },
+  },
+  {
+    name: 'run hold: the installed run script given as its text',
+    guards: ['rn_text_launch', 'rn_text_same'],
+    run(m, dir, h) {
+      const PAGE = '# A page\n\nOne step.\n';
+      const SCRIPT = 'export const meta = {}\nplanted run script text\n';
+      const hub = hubCopy(h, dir);
+      mkdirSync(join(hub, 'plans', 'native'), { recursive: true });
+      writeFileSync(join(hub, 'plans', 'native', 'run-page.js'), SCRIPT);
+      const approved = (s, id, file, text) => [h.tool(s, id, 'ExitPlanMode', { plan: text }), { ...h.result(s + 1, id, 'User has approved your plan. You can now start coding. Start with updating your todo list if applicable'), toolUseResult: { plan: text, isAgent: false, filePath: file } }];
+      const make = (o = {}) => {
+        const w = world(h);
+        mkdirSync(join(w.home, '.claude', 'plans'), { recursive: true });
+        writeFileSync(w.plan, PAGE);
+        const other = join(w.home, '.claude', 'plans', 'q.md');
+        writeFileSync(other, PAGE);
+        const args = (page) => ({ page, steps: [{ n: 1, role: 'worker' }] });
+        const entries = [typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-fable-5-2'), ...approved(2, 'ap1', w.plan, PAGE),
+          ...(o.after ? [h.tool(4, 'r1', 'Workflow', { script: SCRIPT, args: args(w.plan) }), h.result(5, 'r1', 'Workflow launched in background.')] : []),
+          modelReply(h, 6, 'claude-fable-5-2')];
+        const tr = h.transcript(entries);
+        const launch = (input) => w.run(hub, call('Workflow', input, tr, { permission_mode: 'auto' }));
+        const send = (input) => w.run(hub, call('Agent', { description: 'x', ...input }, tr, { permission_mode: 'auto' }));
+        return { w, other, args, launch, send };
+      };
+      const a = make();
+      const same = a.launch({ script: SCRIPT, args: a.args(a.w.plan) });
+      const differs = a.launch({ script: SCRIPT.replace('planted', 'planteg'), args: a.args(a.w.plan) });
+      const notApproved = a.launch({ script: SCRIPT, args: a.args(a.other) });
+      const before = a.send({ subagent_type: 'worker', prompt: `${a.w.plan} step 1` });
+      const b = make({ after: true });
+      const after = b.send({ subagent_type: 'worker', prompt: `${b.w.plan} step 1` });
+      const refused = (r) => held(r, /^RUN WAITS FOR ITS TIER: /);
+      return h.assertAll([
+        ['on the top tier a launch whose script is the installed run-page.js text, whole, for a page that stands as approved passes', passes(same), said(same)],
+        ['a script that differs from it by one character is refused', refused(differs), said(differs)],
+        ['a launch of that text for a page not approved is refused', refused(notApproved), said(notApproved)],
+        ['a step is refused while no launch has been given for the page', refused(before), said(before)],
+        ['after a launch given as its text for the page, a worker sent the page\'s path, the word step and a number passes', passes(after), said(after)],
+      ]);
+    },
+  },
+  {
     name: 'the run script (plans/native/run-page.js): it sends each step in order to the role named, on the sonnet tier, sends a FAILED step once more, stops at the first step that does not end as it should, and returns each step, what stopped it and every Found line',
     guards: [],
     async run(m, dir, h) {
@@ -2398,7 +2534,7 @@ export const plants = {
   ej_newest: ['m.mtimeMs > best)', 'true)', 'hook-dispatch.mjs'],
   wk_hold: ["  if (pushGuard.checkerPassed(p, id).ok) return null;\n", "  return null;\n", 'hook-dispatch.mjs'],
   wk_scope: ["  if (!roleWalks(resolve(process.env.CLAUDE_PROJECT_DIR || p.cwd || process.cwd()))) return null;\n", '', 'hook-dispatch.mjs'],
-  wk_scope_text: ["/\\bthe word walk\\b/.test(readFileSync(join(root, '.claude', 'agents', 'checker.md'), 'utf8'))", "!!readFileSync(join(root, '.claude', 'agents', 'checker.md'), 'utf8')", 'hook-dispatch.mjs'],
+  wk_scope_text: ["/\\bthe word walk\\b/.test(readFileSync(own, 'utf8'))", "!!readFileSync(own, 'utf8')", 'hook-dispatch.mjs'],
   wk_word: ["  if (/\\bwithout a walk\\b/i.test(lastTyped(p))) return null;\n", '', 'hook-dispatch.mjs'],
   wk_agent: ["  if (p.agent_id || String(p.tool_name ?? '') !== 'ExitPlanMode') return null;", "  if (String(p.tool_name ?? '') !== 'ExitPlanMode') return null;", 'hook-dispatch.mjs'],
   dc_listed: ["['walk', 'the walk hold', holdWalk], ['decision', 'the decision hold', holdDecision], ", "['walk', 'the walk hold', holdWalk], ", 'hook-dispatch.mjs'],
@@ -2488,4 +2624,11 @@ export const plants = {
   kt_list_text: ['const recallLines = dueTo === null ?', 'const recallLines = true ?', 'hook-dispatch.mjs'],
   kt_dueto_here: ['const dueTo = recallHere ? recallDueLines(recall) : null;', 'const dueTo = null;', 'hook-dispatch.mjs'],
   pl_no_latch: ["  return a.startsWith(root + '/') ? PLAN_TEXT : null;", "  if (a.startsWith(root + '/')) { latchAfter(p, 'planted plan file refusal'); return PLAN_TEXT; }\n  return null;", 'hook-dispatch.mjs'],
+  rl_install: ["  writeFileSync(file, JSON.stringify(s, null, 2) + '\\n');\n  try { installRoles(); } catch (e) { process.stderr.write(`hook-dispatch.mjs: the roles were not written at the user level: ${e?.message ?? e}\\n`); }\n", "  writeFileSync(file, JSON.stringify(s, null, 2) + '\\n');\n", 'hook-dispatch.mjs'],
+  rl_start: ["    // the hub's own worker and checker. A failure refuses nothing and is one line.\n    try { installRoles(); } catch (e) { process.stderr.write(`hook-dispatch.mjs: the roles were not written at the user level: ${e?.message ?? e}\\n`); }\n", '', 'hook-dispatch.mjs'],
+  wk_own: ["  if (existsSync(own)) { try { return /\\bthe word walk\\b/.test(readFileSync(own, 'utf8')); } catch { return false; } }\n", '', 'hook-dispatch.mjs'],
+  rl_text: ["readFileSync(join(HUB, 'plans', 'native', 'roles', `${name}.md`), 'utf8')", "''", 'hook-dispatch.mjs'],
+  wk_user: ["  try { return /\\bthe word walk\\b/.test(readFileSync(join(agentsDir(), 'checker.md'), 'utf8')); } catch { return false; }", '  return false;', 'hook-dispatch.mjs'],
+  rn_text_launch: ['inInstalled(input) || inText(input);', 'inInstalled(input);', 'hook-dispatch.mjs'],
+  rn_text_same: ['input.script.trim() === installedText.trim()', 'true', 'hook-dispatch.mjs'],
 };

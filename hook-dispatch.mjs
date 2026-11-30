@@ -110,7 +110,30 @@ export function install() {
   s.showClearContextOnPlanAccept = false;
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, JSON.stringify(s, null, 2) + '\n');
+  try { installRoles(); } catch (e) { process.stderr.write(`hook-dispatch.mjs: the roles were not written at the user level: ${e?.message ?? e}\n`); }
   return file;
+}
+
+/** The folder the harness lists custom agents from for every project: the user-level agents folder. */
+const agentsDir = () => process.env.HOOK_DISPATCH_AGENTS_DIR || join(homedir(), '.claude', 'agents');
+
+/**
+ * Write the hub's worker and checker roles at the user level, from this copy's `plans/native/roles/`, so that a session started in any
+ * repository of this container lists them. The documentation gives a role already in that folder when a session starts as listed from the
+ * start; a folder made after a session started was taken up only about half an hour later on 28 November 2026, so the roles are written before a start, by the
+ * setup script's install, and again at every start for the next one. A session's own `.claude/agents/` holds a role of the same name over
+ * them. An older copy is written over with the hub's text.
+ * Why: a role the harness lists only from the launch folder never reached an app's session.
+ * @returns {string[]} the files written.
+ */
+export function installRoles() {
+  const dir = agentsDir();
+  mkdirSync(dir, { recursive: true });
+  return ['worker', 'checker'].map((name) => {
+    const file = join(dir, `${name}.md`);
+    writeFileSync(file, readFileSync(join(HUB, 'plans', 'native', 'roles', `${name}.md`), 'utf8'));
+    return file;
+  });
 }
 
 /**
@@ -1243,7 +1266,12 @@ function isRunSend(p, id) {
   const installed = join(HUB, 'plans', 'native', 'run-page.js');
   const inFolder = (input) => (script && canon(absPath(p, String(input?.scriptPath ?? ''))) === canon(script) && typeof input?.args?.page === 'string' ? absPath(p, input.args.page) : '');
   const inInstalled = (input) => (canon(absPath(p, String(input?.scriptPath ?? ''))) === canon(installed) && typeof input?.args?.page === 'string' ? absPath(p, input.args.page) : '');
-  const launched = (input) => inFolder(input) || inInstalled(input);
+  // Where the session's folder holds no copy of the script, an app's above all, the harness takes no script by a path outside that folder,
+  // so the installed script is given as its text: the launch passes where that text is the installed file's, whole.
+  let installedText = null;
+  try { installedText = readFileSync(installed, 'utf8'); } catch { /* none installed */ }
+  const inText = (input) => (installedText !== null && typeof input?.script === 'string' && input.script.trim() === installedText.trim() && typeof input?.args?.page === 'string' ? absPath(p, input.args.page) : '');
+  const launched = (input) => inFolder(input) || inInstalled(input) || inText(input);
   if (tool === 'Workflow') { const page = launched(p.tool_input); return !!page && !!approvedAsItStands(p, page); }
   if (tool !== 'Agent') return false;
   const m = /^(\S+) step \d+$/.exec(String(p.tool_input?.prompt ?? '').trim());
@@ -1256,9 +1284,15 @@ function isRunSend(p, id) {
     && e.message.content.some((b) => b?.type === 'tool_use' && b.name === 'Workflow' && launched(b.input) === page));
 }
 
-/** Does the launch folder hold a checker's role that says what a walk is? A repository whose checker was never told of a walk is not held to one. */
+/**
+ * Does the checker the session lists say what a walk is? Where the launch folder holds a checker's role of its own, that role is the one the
+ * harness lists, and it decides alone; where it holds none, the hub's role at the user level is the one listed, and it decides.
+ * A session whose checker was never told of a walk is not held to one.
+ */
 function roleWalks(root) {
-  try { return /\bthe word walk\b/.test(readFileSync(join(root, '.claude', 'agents', 'checker.md'), 'utf8')); } catch { return false; }
+  const own = join(root, '.claude', 'agents', 'checker.md');
+  if (existsSync(own)) { try { return /\bthe word walk\b/.test(readFileSync(own, 'utf8')); } catch { return false; } }
+  try { return /\bthe word walk\b/.test(readFileSync(join(agentsDir(), 'checker.md'), 'utf8')); } catch { return false; }
 }
 
 /**
@@ -1397,6 +1431,9 @@ async function main(event, raw, p) {
     const root = resolve(process.env.CLAUDE_PROJECT_DIR || p.cwd || process.cwd());
     let lines = [];
     try { lines = bringForward(p, { root }); } catch { /* the start prints without the lines */ }
+    // The hub's roles are written at the user level at every start, after the copy is brought forward, so a session in any repository lists
+    // the hub's own worker and checker. A failure refuses nothing and is one line.
+    try { installRoles(); } catch (e) { process.stderr.write(`hook-dispatch.mjs: the roles were not written at the user level: ${e?.message ?? e}\n`); }
     for (const l of lines) process.stdout.write(`${l}\n`);
     process.stdout.write(`${PAGE_LINE}\n`);
     try { const more = moreThanOneRepoLine(p, root); if (more) process.stdout.write(`${more}\n`); } catch { /* the start prints without the line */ }
