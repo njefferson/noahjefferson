@@ -14,6 +14,7 @@ The part headed The requirements every page is judged by makes it longer on purp
 - The hub is the foundation of every other session. It is built so that nobody has to come back to it and start over.
 - A session cannot serve a rule it does not understand. Every rule is written with its reason beside it, and a rule without its reason is not finished.
 - The record is carried whole. A session works from the typed messages and the files as they were written, never from a summary of them, and after a compaction the summary is not the source. Why: a summary loses the intent, and a session cannot derive it again. A long thread is the price of that, and it is not waste.
+- Until the hub's work is done, every file of the record is an active project file. In the hub that is the lessons, the findings, the ledger, the research, the ranked list, the pages in the folder named archive and the typed messages of earlier sessions. In an app it is that app's own notes, decision records, research and found queue, with the hub's copy in the container. None of them is history set aside. A session searches the record and reads what bears on the work before it judges whether that work is right, and a judgement made from the session's own messages and the standing pages alone is not yet a judgement. Why: on 30 November 2026 a session that had judged three pages right had opened one of 493 lesson files and none of the ledger of what the rebuild dropped, and each answer it missed was already in the record.
 - An intent is recorded when it is given, in the session's own words, on this page. Why: a session discards what it has not recorded.
 - A session works from everything it holds, never from the nearest message alone. An earlier word stands until a later one changes it.
 - What was useful returns, and it returns working. The session's judgement makes it work, and nothing is handed back in the form that failed.
@@ -63,7 +64,7 @@ A step that meets what its page did not foresee ejects, and the run stops there.
 
 ## The requirements every page is judged by
 
-Every page is judged by these before its button, by the session that draws it and by the checker that walks it. A page whose result, route, cost or brief breaks one, or rests on a reading of the list below them, does not go up. Why: on 28 November 2026 a page whose route paid the top tier for every step passed its third walk with no gap, because the pages it was judged by carried a reading that had been corrected, and the requirements stood in the archive, which no session loads.
+Every page is judged by these before its button, by the session that draws it and by the checker that walks it. A page whose result, route, cost or brief breaks one, or rests on a reading of the list below them, does not go up. Why: on 28 November 2026 a page whose route paid the top tier for every step passed its third walk with no gap, because the pages it was judged by carried a reading that had been corrected, and the requirements stood in the folder named archive, which no session then read.
 
 - Apps that work are what all of this is for. The hub's work is judged by what it lets a session in an app's repository do, and a piece that reaches no app's session has not yet done what it is for. Why: months went by with no app that works, and app work waited on the hub from 2 November 2026.
 - The session is the project manager. It does the analysis, fixes the system, manages its workers and carries the plan. The owner says what is wanted, gives the go-word for each page, signs, and makes only the choices that are the owner's. Why: the owner was made to carry messages between sessions, to keep track of which parts of a plan were done, and to remember what had been built so that it could be restored.
@@ -144,6 +145,7 @@ A page that rests on one of these does not pass its walk. Why: each of these was
 - That the intent is a run that does not wait on the owner. The intent is a run proven before go.
 - That repairing what already exists matters in itself. It does not.
 - That the problem is the one the session identifies. It is what has gone wrong over the whole time, as the record holds it.
+- That the record is an archive that no session loads, to be searched when a question is about history. Every file of it is an active project file until the hub's work is done, and whether work is right is always a question the record answers.
 
 ## The never-rules
 

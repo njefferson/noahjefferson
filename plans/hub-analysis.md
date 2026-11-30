@@ -10,6 +10,10 @@ The design was read against the requirements on the short page, and the parts na
 - What was ruled out keeps the top tier sending every step as the fallback of part 1. It is not the fallback: where the script cannot be launched, the run waits at the button for the switch to a lower tier, which sends a step only where the step before it ended as it should.
 - The order put part 9, the apps' side, last, and its paragraph put the path made clear before it. Apps that work are what the hub is for, and none of the pieces landed by 28 November reached an app's session, so part 6 and part 9 now come after the two settings and before the rest, as the list's part headed The order gives.
 
+## Read again on 30 November 2026
+
+Cause 6 below says the requirements stand in the archive, which no session loads, and the part headed Why both ways were wrong treats the pages of the way before 12 November as set aside. Every file of the record is an active project file until the hub's work is done: the lessons, the findings, the ledger, the research and the pages in the folder named archive. No line below is removed. Each thing the rebuild retired is gathered in `plans/retired/`, one entry for each, and is judged again from the record, thing by thing and not as a class.
+
 ## What it rests on
 
 - The 52 requirements: `archive/plans/redesign-record.md`, lines 24 to 75, cited below as a line of the record.

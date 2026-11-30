@@ -19,7 +19,7 @@ is a site change — verify the rendered page before pushing.
 - `hook-dispatch.mjs` is the one dispatcher. It refuses the choice popup, runs `push-guard.mjs`, brings the hub's copy forward at a start, runs each repository's own hooks, and prints one line naming the short page and, at a start or a resume of a session that holds more than one repository, one line naming the repositories.
 - `push-guard.mjs` lets a push reach only `staging` or `main`, and holds every push of either until a checker that changed nothing has passed that exact commit.
 - `plan-guard.mjs`, `session-brief.mjs` and `plan-scope-check.mjs` are shells kept at their paths because other repositories call them.
-- The gates that ran before 12 November 2026 are retired. Their pages are in `archive/`, kept as written, and no session loads them.
+- The gates that ran before 12 November 2026 are retired. Their pages are in `archive/`, kept as written. They are active project files, and a session reads them wherever work is judged against what was built and why.
 - The dispatcher also holds the main thread: until the standing pages are read at a start, under the owner's word (the word stop, or a message with no go-word, delivered or still waiting), after a refusal, and from doing the work itself or rewriting an approved page outside plan mode. `plans/native/running.md` says what each holds and what lifts it.
 - The dispatcher refuses the button until a checker has walked the page as it stands. On the top tier it passes three calls: the walk, the hub's run script launched for an approved page, and a step of that page once the script has been launched.
 - `stop-guard.mjs` refuses a final reply that names a feeling, promises conduct or asks for a go-word, or one that does not end with its state line, and `rules-keep-check.mjs` fails a commit that drops a line from a rules page.
@@ -34,7 +34,8 @@ is a site change — verify the rendered page before pushing.
 - `PROGRAM.md`: the ranked list of work across the hub and the apps, with the order its pieces are taken in. `program.mjs` writes it and prints where the work stands.
 - `DOCTRINE.md`, `doctrine/never.md` and `doctrine/apps.md`: the standing rules in full, and the rules every app is built to.
 - `HUB-REFERENCE.md`: the shared checks and how another repository calls them, the baseline every app ships, the cold read, patch notes and repository metadata.
-- `LESSONS.md` and `lessons/`: the archive of what went wrong and what it cost. No session loads it; search it when a question is about history.
-- `found/`: the record of findings. Nothing reads it as a queue.
+- `LESSONS.md` and `lessons/`: the record of what went wrong and what it cost. They are active project files: a session searches them before it judges whether work is right, and reads whole each lesson that bears on the work in front of it.
+- `found/`: the record of findings, one file each. They are active project files: a session searches them before it judges whether work is right. Nothing takes work from the folder as a queue.
 - `SECURITY.md`, `PALETTES.md`, `METADATA.md`, `COLDREAD.md` and `ACCESSIBILITY.md`: reference pages.
-- `archive/`: the retired pages, as they were written.
+- `archive/`: the pages of the way of working before 12 November 2026, as they were written. They are active project files, read wherever work is judged against what was built and why.
+- `plans/retired/`: each thing the rebuild of 12 November 2026 retired, one entry for each, gathered from the ledger, the old pages, the lessons and the live tree, to be judged again from the record.
