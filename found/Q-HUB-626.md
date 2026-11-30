@@ -1,0 +1,3 @@
+Q-HUB-626: The split's text_live_now field reads no for rules whose text stands in doctrine/hub.md, doctrine/plans.md and doctrine/never.md (for example CLAUDE-md-0001#1 and #2, CLAUDE-md-0451#22, CLAUDE-md-0751#21 and #24, diff-never#3, and the HANDOFF rules 1 to 13 at doctrine/plans.md lines 12 to 496), because the split's quote match is cut by a leading quote mark or a re-wrapped line; the entries give the live lines.
+
+Fix in: `plans/retired/7-pages.md`, `plans/retired/text-back.md`. Treat text-back.md as incomplete: read the entries of 7-pages.md for rules whose text stands live before judging them.
