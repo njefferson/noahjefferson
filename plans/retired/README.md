@@ -12,6 +12,7 @@ Each thing the rebuild retired has one entry here, gathered on 30 November 2026 
 - `6-start-and-other.md`: the start brief, the doctrine read, the recall, the Drive and keep-information guards, and every other enforcer.
 - `7-pages.md`: rules that named no enforcer and whose text stands on no live page.
 - `text-back.md`: rules that named no enforcer and whose text stands on a live page again, each with where.
+- `judgement.md`: the judgement of every entry, made on 1 December 2026, each with its reason from the record, with what comes back and where each thing that comes back stands on the list.
 
 ## The keys
 

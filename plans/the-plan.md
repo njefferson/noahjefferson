@@ -4,29 +4,30 @@ This page is made from `PROGRAM.md` by the list's own tool, `node program.mjs st
 
 ## Next
 
-7. Part 9, the apps' side. P-635 open, P-656 open.
+7. What comes back first of what was retired on 12 November 2026, the tier told taken first. P-709 open, P-710 open, P-711 open, P-712 open, P-713 open, P-714 open.
 
 ## Open, in order
 
 - 5. Two settings outside the hub that bear on secrets and on the network, each put as an exact need. P-657 open, P-658 open.
-- 7. Part 9, the apps' side. P-635 open, P-656 open.
-- 8. The run script sends together the steps that share no file, and puts right what a checker named. P-645 open, P-648 open, P-649 open.
-- 9. Part 3, a step put right without a new signature. P-628 open, P-653 open.
-- 10. Part 4, each rule told at the point of the act. P-631 open.
-- 11. Part 7, the read at a start cut to what applies. P-633 open.
-- 12. Part 8, one rule on the hub's main at GitHub. P-634 open.
-- 13. A read by an agent before a page exists. P-654 open.
-- 14. Whether the two holds drawn on 23 November 2026 are built. P-655 open.
-- 15. The other settings outside the hub, each made exact and tried. P-659 open.
-- 16. What the run of 23 November 2026 found and left. P-650 open, P-652 open, P-662 open, P-663 open, P-664 open, P-665 open, P-666 open, P-667 open, P-668 open, P-669 open.
-- 17. The rules the workers and the checker read. P-84 open, P-123 open, P-284 open, P-470 open.
-- 18. The small records. P-72 open, P-211 open, P-269 open, P-320 open, P-474 open, P-503 open, P-532 open.
-- 19. The doctrine's own lines. P-533 open, P-542 open.
-- 20. The plans page and the seed template. P-71 open, P-150 open, P-153 open, P-156 open, P-209 open, P-236 open, P-342 open, P-510 open, P-530 open, P-45 open, P-88 open, P-466 open, P-472 open, P-507 open, P-512 open, P-548 open, P-563 open, P-579 open.
-- 21. The open and the parked items in no piece, read against what has landed and placed. P-660 open.
-- 22. What the page of 28 November 2026 that put the requirements on the short page found and left. P-670 open.
-- 23. What the pages of 29 and 30 November 2026 found and left. P-671 open, P-672 open, P-673 open, P-674 open.
-- 24. What was retired on 12 November 2026, judged again from the record. P-675 open, P-676 open, P-677 open, P-678 open, P-679 open, P-680 open, P-681 open, P-682 open, P-683 open, P-684 open, P-685 open, P-686 open, P-687 open, P-688 open, P-689 open, P-690 open, P-691 open, P-692 open, P-693 open, P-694 open, P-695 open, P-696 open, P-697 open, P-698 open, P-699 open, P-700 open, P-701 open, P-702 open, P-703 open, P-704 open, P-705 open, P-706 open, P-707 open, P-708 open.
+- 7. What comes back first of what was retired on 12 November 2026, the tier told taken first. P-709 open, P-710 open, P-711 open, P-712 open, P-713 open, P-714 open.
+- 8. Part 9, the apps' side. P-635 open, P-656 open.
+- 9. The run script sends together the steps that share no file, and puts right what a checker named. P-645 open, P-648 open, P-649 open.
+- 10. Part 3, a step put right without a new signature. P-628 open, P-653 open.
+- 11. Part 4, each rule told at the point of the act. P-631 open.
+- 12. Part 7, the read at a start cut to what applies. P-633 open.
+- 13. Part 8, one rule on the hub's main at GitHub. P-634 open.
+- 14. A read by an agent before a page exists. P-654 open.
+- 15. Whether the two holds drawn on 23 November 2026 are built. P-655 open.
+- 16. The other settings outside the hub, each made exact and tried. P-659 open.
+- 17. What the run of 23 November 2026 found and left. P-650 open, P-652 open, P-662 open, P-663 open, P-664 open, P-665 open, P-666 open, P-667 open, P-668 open, P-669 open.
+- 18. The rules the workers and the checker read. P-84 open, P-123 open, P-284 open, P-470 open.
+- 19. The small records. P-72 open, P-211 open, P-269 open, P-320 open, P-474 open, P-503 open, P-532 open.
+- 20. The doctrine's own lines. P-533 open, P-542 open.
+- 21. The plans page and the seed template. P-71 open, P-150 open, P-153 open, P-156 open, P-209 open, P-236 open, P-342 open, P-510 open, P-530 open, P-45 open, P-88 open, P-466 open, P-472 open, P-507 open, P-512 open, P-548 open, P-563 open, P-579 open.
+- 22. The open and the parked items in no piece, read against what has landed and placed. P-660 open.
+- 23. What the page of 28 November 2026 that put the requirements on the short page found and left. P-670 open.
+- 24. What the pages of 29 and 30 November 2026 found and left. P-671 open, P-672 open, P-673 open, P-674 open.
+- 25. What was retired on 12 November 2026, judged again from the record. P-678 open, P-682 open, P-684 open, P-687 open, P-688 open, P-689 open, P-691 open, P-696 open, P-699 open, P-700 open, P-701 open, P-702 open, P-703 open, P-704 open, P-705 open, P-706 open, P-707 open, P-708 open, P-715 open, P-716 open, P-717 open, P-718 open.
 
 ## Landed
 
