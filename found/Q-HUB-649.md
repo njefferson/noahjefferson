@@ -1,3 +1,3 @@
 Q-HUB-649: A step that reads in a loop was given a cap of 150 calls and no rule for a read that goes slowly. On 30 November 2026 at least eight of fifteen sends of one fetch step stopped after four to sixty calls on the agent's own reading of the rate, so fifteen sends did what about three would have, and several said in the hand-back that a decision was wanted.
 
-Fix in: `plans/native/skills/piece-of-work/SKILL.md`, `.claude/skills/piece-of-work/SKILL.md`. Say in the procedure that a step with a loop gives each end of the loop, a slow rate among them, and that a later send of it is not made where the send before it says the bound cannot be reached.
+Fix in: `plans/native/skills/piece-of-work/SKILL.md`, `.claude/skills/piece-of-work/SKILL.md`. Say in the procedure that a step with a loop gives each end of the loop, a slow rate among them, and that whether a later send of it is made is never settled by what the send before it says can be reached.
