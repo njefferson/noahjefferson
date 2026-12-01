@@ -4,12 +4,12 @@ This page is made from `PROGRAM.md` by the list's own tool, `node program.mjs st
 
 ## Next
 
-7. What comes back first of what was retired on 12 November 2026, the tier told taken first. P-709 open, P-710 open, P-711 open, P-712 open, P-713 open, P-714 open.
+7. What comes back first of what was retired on 12 November 2026, the tier told taken first. P-610 open, P-710 open, P-711 open, P-712 open, P-713 open, P-714 open.
 
 ## Open, in order
 
 - 5. Two settings outside the hub that bear on secrets and on the network, each put as an exact need. P-657 open, P-658 open.
-- 7. What comes back first of what was retired on 12 November 2026, the tier told taken first. P-709 open, P-710 open, P-711 open, P-712 open, P-713 open, P-714 open.
+- 7. What comes back first of what was retired on 12 November 2026, the tier told taken first. P-610 open, P-710 open, P-711 open, P-712 open, P-713 open, P-714 open.
 - 8. Part 9, the apps' side. P-635 open, P-656 open.
 - 9. The run script sends together the steps that share no file, and puts right what a checker named. P-645 open, P-648 open, P-649 open.
 - 10. Part 3, a step put right without a new signature. P-628 open, P-653 open.
@@ -50,5 +50,5 @@ This page is made from `PROGRAM.md` by the list's own tool, `node program.mjs st
 ## Outside the order
 
 - 21 items of the hub are parked: each waits on a choice or a setting that its own entry names.
-- 99 open items of the hub stand in no piece.
+- 98 open items of the hub stand in no piece.
 - 30 open items belong to other repositories: the hub and every app, on main and on staging where an app has one 1, the cloud environment 2, the hub and every app 1, the owner's preferences file, outside any repository 1, the owner's session settings 2, Jefferson-Photography-Studio 3, fauxplane 2, 3d-printing-pal 2, Intersecting-parallels 2, photo-pointer 2, MoleBridge 2, Cv-Thalweg 2, solve-ent 2, Quietkeep 1, Jefferson-Line 1, the six repositories the line says are unread, which it does not name; the siblings are listed in REPOS.md 1, the app repositories 1, the app the line names without a repository; the neighbouring lines of the queue name Jefferson-Photography-Studio 1, hub and each sibling 1.

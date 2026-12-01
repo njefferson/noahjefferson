@@ -10,7 +10,10 @@
  *   b. promises conduct for a later turn;
  *   c. asks the owner for a go-word on its open line;
  *   d. does not end with a state line: its last line outside fenced blocks that is not empty must open with State: and then say
- *      finished, paused or running.
+ *      finished, paused or running;
+ *   e. has a state line that does not tell the tier: the line must name, as a whole word, the family (fable, mythos, opus, sonnet or
+ *      haiku) of the model that wrote the reply, read from the reply's own record, and say either that no switch is wanted or that a
+ *      switch to another named tier is wanted. It is not judged where the record names no model or the last line is not a state line.
  * No count sets the length of a reply: what is said is what the reader needs to see, and the guard judges only the faults above.
  * What stands inside a fenced code block is set aside for all of them.
  * Every fault of one reply is listed in one refusal, and the refusal never prints or quotes a message of the owner's. A turn that ended in
@@ -54,6 +57,25 @@ const GO_ASK = [
 ];
 const STOPPING_HERE = /^[#*_>\s-]*stopping here\b/i;
 const GATE_HOLD = /\b(?:holds?|held|holding|refus\w+|blocks?|blocked)\b[^.!?\n]*\buntil\b[^.!?\n]*/gi;
+
+const TIER_FAMILIES = ['fable', 'mythos', 'opus', 'sonnet', 'haiku'];
+
+/** The family of a model id: the first of the known words the id holds, or the id itself. A missing, empty or synthetic id names no model. */
+function modelFamily(id) {
+  if (typeof id !== 'string' || !id.trim() || id === '<synthetic>') return null;
+  const low = id.toLowerCase();
+  return TIER_FAMILIES.find((f) => low.includes(f)) ?? id;
+}
+
+/** Whether a state line names the family as a whole word and says either that no switch is wanted or that a switch to another named tier is wanted. */
+function tellsTier(line, family) {
+  const escaped = family.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (!new RegExp(`(?<![\\w-])${escaped}(?![\\w-])`, 'i').test(line)) return false;
+  if (/\bno switch is wanted\b/i.test(line)) return true;
+  const named = /\bswitch to\s+(.+?)\s+is wanted\b/i.exec(line);
+  if (!named) return false;
+  return !named[1].toLowerCase().includes(family.toLowerCase());
+}
 
 /** The instruction to the owner on a reply's open line, if there is one (the old `goInstruction`). */
 function asksGoWord(open) {
@@ -107,6 +129,9 @@ try {
   if (asksGoWord(open)) faults.push('it asks the owner for a go-word. A go-word is the owner\'s to give: end the turn and let the work that does not depend on it go on.');
   const lastLine = prose.split('\n').map((l) => l.trim()).filter(Boolean).pop() ?? '';
   if (!STATE_LINE.test(lastLine)) faults.push('its last line is not a state line. End the reply with one line that opens with State: and then says finished, paused or running, as State: finished, State: paused on what, or State: running what.');
+  const modelId = last.message?.model;
+  const family = modelFamily(modelId);
+  if (family && STATE_LINE.test(lastLine) && !tellsTier(lastLine, family)) faults.push(`its state line does not tell the tier. This reply was written by ${family} (${modelId}). End the state line by naming that tier and saying either that no switch is wanted, or that a switch to a named tier is wanted and when. A line to use: State: finished. This thread is on ${family} and no switch is wanted.`);
   if (!faults.length) process.exit(0);
 
   // The cap holds whatever the payload says: stop_hook_active true with two of this guard's refusals in the chain is the case it is for,

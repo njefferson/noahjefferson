@@ -22,7 +22,7 @@ is a site change — verify the rendered page before pushing.
 - The gates that ran before 12 November 2026 are retired. Their pages are in `archive/`, kept as written. They are active project files, and a session reads them wherever work is judged against what was built and why.
 - The dispatcher also holds the main thread: until the standing pages are read at a start, under the owner's word (the word stop, or a message with no go-word, delivered or still waiting), after a refusal, and from doing the work itself or rewriting an approved page outside plan mode. `plans/native/running.md` says what each holds and what lifts it.
 - The dispatcher refuses the button until a checker has walked the page as it stands. On the top tier it passes three calls: the walk, the hub's run script launched for an approved page, and a step of that page once the script has been launched.
-- `stop-guard.mjs` refuses a final reply that names a feeling, promises conduct or asks for a go-word, or one that does not end with its state line, and `rules-keep-check.mjs` fails a commit that drops a line from a rules page.
+- `stop-guard.mjs` refuses a final reply that names a feeling, promises conduct or asks for a go-word, one that does not end with its state line, or one whose state line does not name the tier that wrote it and say whether a switch is wanted, and `rules-keep-check.mjs` fails a commit that drops a line from a rules page.
 - The dispatcher files every typed message of the session, whole, in the session scratchpad, keeps that file current, and after a compaction holds the main thread to reads until the file as it then stood has been read.
 
 ## Where things are

@@ -22,6 +22,10 @@ function run(h, dir, entries, payload = {}) {
 const reply = (h, dir, text) => run(h, dir, [ask, say(text)]);
 const refused = (r, re) => r.status === 2 && re.test(r.stderr);
 const STATE = 'State: finished';
+const FABLE = 'claude-fable-planted';
+const OPUS = 'claude-opus-planted';
+// A reply written by a model id, carried on the entry as given.
+const replyBy = (h, dir, model, text) => run(h, dir, [ask, { type: 'assistant', message: { role: 'assistant', model, content: [{ type: 'text', text }] } }]);
 
 export const cases = [
   {
@@ -167,6 +171,78 @@ export const cases = [
     },
   },
   {
+    name: 'tier told: a reply written by a fable id whose state line names Fable and says no switch is wanted passes',
+    guards: [],
+    run(m, dir, h) {
+      const r = replyBy(h, dir, FABLE, 'The list now reads from the notes file.\n\nState: finished. This thread is on Fable and no switch is wanted.');
+      return h.assertAll([['a state line naming the tier and no switch passes', r.status === 0, r.status + r.stderr]]);
+    },
+  },
+  {
+    name: 'tier told: a reply written by a fable id with the bare state line is refused, and the refusal names the fault and the family',
+    guards: ['stop_tier_told'],
+    run(m, dir, h) {
+      const r = replyBy(h, dir, FABLE, 'The list now reads from the notes file.\n\nState: finished.');
+      return h.assertAll([
+        ['the bare state line is refused', r.status === 2, r.status + r.stderr],
+        ['the refusal holds the fault and the family', /its state line does not tell the tier/.test(r.stderr) && /fable/i.test(r.stderr), r.stderr],
+        ['the refusal gives a line to use', /State: finished\. This thread is on fable and no switch is wanted\./.test(r.stderr), r.stderr],
+        ['it is the only fault', /^STOP REFUSED: this reply has 1 fault\./.test(r.stderr), r.stderr],
+      ]);
+    },
+  },
+  {
+    name: 'tier told: a reply written by a fable id whose state line names only Opus is refused',
+    guards: ['stop_tier_told'],
+    run(m, dir, h) {
+      const r = replyBy(h, dir, FABLE, 'The list now reads from the notes file.\n\nState: finished. This thread is on Opus and no switch is wanted.');
+      return h.assertAll([['a state line naming another tier is refused', refused(r, /its state line does not tell the tier/), r.status + r.stderr]]);
+    },
+  },
+  {
+    name: 'tier told: a state line that wants a switch to another tier passes, and the same line from a reply written by that tier is refused',
+    guards: ['stop_tier_told'],
+    run(m, dir, h) {
+      const line = 'State: paused. This thread is on Opus and a switch to Fable is wanted now.';
+      const ok = replyBy(h, dir, OPUS, `A page is to be drawn.\n\n${line}`);
+      const own = replyBy(h, dir, FABLE, `A page is to be drawn.\n\n${line}`);
+      const none = replyBy(h, dir, OPUS, 'A page is to be drawn.\n\nState: paused. This thread is on Opus.');
+      return h.assertAll([
+        ['a switch to a named other tier passes', ok.status === 0, ok.status + ok.stderr],
+        ['the same line from the fable id is refused', refused(own, /its state line does not tell the tier/), own.status + own.stderr],
+        ['a line with the tier and neither no switch nor a switch to a tier is refused', refused(none, /its state line does not tell the tier/), none.status + none.stderr],
+      ]);
+    },
+  },
+  {
+    name: 'tier told: a reply whose entry carries no model is not judged for the tier and is still refused for a missing state line',
+    guards: [],
+    run(m, dir, h) {
+      const fine = reply(h, dir, 'The list was changed.\n\nState: finished.');
+      const missing = reply(h, dir, 'The list was changed.');
+      const empty = replyBy(h, dir, '', 'The list was changed.\n\nState: finished.');
+      const synthetic = replyBy(h, dir, '<synthetic>', 'The list was changed.\n\nState: finished.');
+      return h.assertAll([
+        ['no model, a state line, passes', fine.status === 0, fine.status + fine.stderr],
+        ['no model, no state line, is refused for the state line', refused(missing, /last line is not a state line/) && !/does not tell the tier/.test(missing.stderr), missing.status + missing.stderr],
+        ['an empty id is not judged', empty.status === 0, empty.status + empty.stderr],
+        ['a synthetic id is not judged', synthetic.status === 0, synthetic.status + synthetic.stderr],
+      ]);
+    },
+  },
+  {
+    name: 'tier told: a reply with no state line written by a fable id is refused with one fault, the missing state line',
+    guards: [],
+    run(m, dir, h) {
+      const r = replyBy(h, dir, FABLE, 'The list was changed.');
+      return h.assertAll([
+        ['refused', r.status === 2, r.status + r.stderr],
+        ['one fault', /^STOP REFUSED: this reply has 1 fault\./.test(r.stderr), r.stderr],
+        ['the fault is the missing state line and not the tier', /last line is not a state line/.test(r.stderr) && !/does not tell the tier/.test(r.stderr), r.stderr],
+      ]);
+    },
+  },
+  {
     name: 'stop guard: an agent\'s stop passes whatever its reply says',
     guards: ['stop_agent'],
     run(m, dir, h) {
@@ -270,6 +346,7 @@ export const plants = {
   stop_promise: ['if (PROMISE.some((re) => re.test(prose)))', 'if (false)', 'stop-guard.mjs'],
   stop_go_word: ['if (asksGoWord(open))', 'if (false)', 'stop-guard.mjs'],
   stop_state_line: ['if (!STATE_LINE.test(lastLine))', 'if (false)', 'stop-guard.mjs'],
+  stop_tier_told: ['if (family && STATE_LINE.test(lastLine) && !tellsTier(lastLine, family)) faults.push(`its state line does not tell the tier.', 'if (false) faults.push(`its state line does not tell the tier.', 'stop-guard.mjs'],
   stop_state_finished: ['(?:finished|', '(?:finishedx|', 'stop-guard.mjs'],
   stop_state_paused: ['|paused|', '|pausedx|', 'stop-guard.mjs'],
   stop_state_running: ['|running)\\b/i;', '|runningx)\\b/i;', 'stop-guard.mjs'],

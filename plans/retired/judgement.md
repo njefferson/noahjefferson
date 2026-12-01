@@ -12,7 +12,7 @@ Made on 1 December 2026 in the hub's own session, on the top tier. Every entry o
 ## What was not read
 
 - The typed messages of the 149 sessions before 2 November 2026 are held nowhere yet (item P-706). The asks of those months are known here only as the lessons and the pages record them.
-- So each verdict of not wanted below was made without the words typed before 2 November 2026, and each is read again when item P-706 lands. The entries not wanted whole are R-1-16, R-1-17, R-1-21, R-1-23, R-2-2, R-2-6, R-2-13, R-2-15, R-2-24, R-2-25, R-2-26, R-2-30, R-3-4, R-3-11, R-3-18, R-3-19, R-3-20, R-3-28, R-4-6, R-4-23, R-4-24, R-4-25, R-4-28, R-5-1, R-5-4, R-5-6, R-5-9, R-5-10, R-5-16, R-5-17, R-5-19, R-5-26, R-5-27, R-6-5, R-6-29, R-6-36, R-6-37, R-7-5, R-7-24, R-7-31 and R-7-36. The entries not wanted in part say so in their own lines.
+- So each verdict of not wanted below was made without the words typed before 2 November 2026, and each is read again when item P-706 lands. The entries not wanted whole are R-1-16, R-1-17, R-1-21, R-1-23, R-2-2, R-2-6, R-2-13, R-2-15, R-2-24, R-2-25, R-2-26, R-2-30, R-3-4, R-3-11, R-3-18, R-3-19, R-3-20, R-3-28, R-4-6, R-4-23, R-4-24, R-4-25, R-4-28, R-5-1, R-5-4, R-5-6, R-5-9, R-5-10, R-5-16, R-5-17, R-5-19, R-5-27, R-6-5, R-6-29, R-6-36, R-6-37, R-7-5, R-7-24, R-7-31 and R-7-36. The entries not wanted in part say so in their own lines.
 - Three entries are not judged here, because what they rest on is in an app's repository, which the hub's session does not hold: R-6-26 and R-6-28 (item P-678) and R-7-34 (item P-682). Both items stay open for that app's own session.
 
 ## What the judgement goes by
@@ -79,7 +79,7 @@ Four more things return through items the list already held: a line told at the 
 - R-1-9, the recall gate. Answered: running page, line 64.
 - R-1-10, the status page read after a compaction, and the compaction said. Back for the saying: P-713. The hold on the status page is not wanted, as R-5-9.
 - R-1-11, the doctrine due at a start, a resume and a compaction. Answered for the read (running page, line 63). The print of lesson titles goes with the piece that cuts the read at a start (P-633).
-- R-1-12, the plan rules gate and the plan seed at the entry to plan mode. Piece: the read of the plans page before a page is drawn goes with P-633. The seed's print is not wanted: the five-part page and the procedure took its place.
+- R-1-12, the plan rules gate and the plan seed at the entry to plan mode. Piece: the read of the plans page before a page is drawn goes with P-633. The seed's print is not wanted, and its standing text comes back through item P-610, as the line of R-5-26 says.
 - R-1-13, the plan mode the harness brings back after an approval. Answered for the main thread: approval is the button alone (running page, line 71). What a restored plan mode does to a run's agents is not known, and its trial is in P-712. The publish gate is not wanted: there is no status page.
 - R-1-14, the line at a switch of model, and the tier line after it. Fitted: P-709, taken first.
 - R-1-15, a refusal latches until the next typed message. Answered for the main thread (running page, line 51). Back for an agent's own latch: P-711. The five kinds of call that passed the latch are not wanted: they served the status command and the reply guard.
@@ -222,7 +222,7 @@ Four more things return through items the list already held: a line told at the 
 - R-5-23, after a restart the plan mode is not the plan's, and an agent's first call says so. Not known: on 7 and 11 November 2026 the added line did not move the agents. The trial is in P-712.
 - R-5-24, a call a gate must see goes in a turn of its own. Answered: the roles make the first read alone.
 - R-5-25, the one dispatch of the branch-sweep workflow. Answered: nothing refuses it now. It is kept passing when the main thread's shell becomes a list of readers, since a worker makes it.
-- R-5-26, the seed prints the plan with the record in it. Not wanted as a print. The walk and the procedure answer its purpose.
+- R-5-26, the seed prints the plan with the record in it. Not wanted as a print. Its standing text, the rule lines that every plan carried into its steps, comes back through item P-610: on 1 December 2026 a run stopped at its landing because a page was drawn without them, so the walk and the procedure do not yet answer that purpose.
 - R-5-27, the seed's Asked section. Not wanted, as R-3-4.
 - R-5-28, the seed's other sections and the movable reads. Answered: What was considered, and the walk.
 - R-5-29, the seed's cost section and priced sends. Answered, as R-2-8.

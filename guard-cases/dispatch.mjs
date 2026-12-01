@@ -1379,7 +1379,7 @@ export const cases = [
     },
   },
   {
-    name: 'hold 6 (run tier): on the main thread a send is refused while a top-tier model serves, with the line that puts the thread a tier lower; a model command after the newest reply is read; an agent, a read and an unknown model pass',
+    name: 'hold 6 (run tier): on the main thread a send is refused while a top-tier model serves, with the words that say the switch is made in the app and the state line says it is wanted; a model command after the newest reply is read; an agent, a read and an unknown model pass',
     guards: ['rt_hold', 'rt_agent', 'rt_command', 'rt_line', 'rt_no_latch'],
     run(m, dir, h) {
       const w = world(h);
@@ -1396,7 +1396,7 @@ export const cases = [
       const none = send([typed(h, 0, 'Go.')]);
       const synthetic = send([typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-fable-5-2'), modelReply(h, 2, '<synthetic>')]);
       return h.assertAll([
-        ['with the newest reply from a fable model an Agent send exits 2 with RUN WAITS FOR ITS TIER, the model and the line', held(fable, /^RUN WAITS FOR ITS TIER: .*claude-fable-5-2.*newest reply.*\/model claude-opus-5-5/s), said(fable)],
+        ['with the newest reply from a fable model an Agent send exits 2 with RUN WAITS FOR ITS TIER, the model and the line', held(fable, /^RUN WAITS FOR ITS TIER: .*claude-fable-5-2.*newest reply.*The switch is made in the app, while the thread is idle.*Say in the state line that a switch to a lower tier is wanted, and end the turn\./s) && !/\/model/.test(fable.stderr), said(fable)],
         ['a Bash read after the refusal passes, so no latch was set', passes(afterRefusal) && files.length === 0, said(afterRefusal) + files.join(',')],
         ['with an opus reply the send passes', passes(opus), said(opus)],
         ['with a fable reply and a model command to opus after it the send passes', passes(fableThenOpus), said(fableThenOpus)],
@@ -1405,6 +1405,209 @@ export const cases = [
         ['a Read passes', passes(read), said(read)],
         ['a transcript with no reply passes', passes(none), said(none)],
         ['a synthetic reply is skipped, so the fable reply before it still serves', held(synthetic, /RUN WAITS FOR ITS TIER/), said(synthetic)],
+      ]);
+    },
+  },
+  {
+    name: 'tier told: after a switch from a fable model to an opus model the record holds the new model, and a send that hold 6 refused before the switch passes after it though the newest reply is still the fable one',
+    guards: ['tt_write', 'tt_now'],
+    run(m, dir, h) {
+      const w = world(h);
+      const rec = h.tmp('tier-rec-');
+      const fableTr = h.transcript([typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-fable-5-2')]);
+      const send = () => w.run(dir, call('Agent', { prompt: 'x', description: 'x' }, fableTr), { TIER_RECORD_DIR: rec });
+      const before = send();
+      const sw = w.run(dir, { transcript_path: fableTr, from_model: 'claude-fable-5-2', to_model: 'claude-opus-5-5', source: 'picker' }, { TIER_RECORD_DIR: rec }, 'PostModelSwitch');
+      let saved = null;
+      try { saved = JSON.parse(readFileSync(join(rec, 'dp-session.json'), 'utf8')); } catch { /* none written */ }
+      const after = send();
+      return h.assertAll([
+        ['before the switch the send is refused by hold 6', held(before, /RUN WAITS FOR ITS TIER/), said(before)],
+        ['the switch exits 0', sw.status === 0, said(sw)],
+        ['the record holds the model switched to, the model switched from, the source and a time', !!saved && saved.model === 'claude-opus-5-5' && saved.from === 'claude-fable-5-2' && saved.source === 'picker' && Number.isFinite(Number(saved.at)), JSON.stringify(saved)],
+        ['after the switch the same send passes though the newest reply is the fable one', passes(after), said(after)],
+      ]);
+    },
+  },
+  {
+    name: 'tier told: a record older than the newest reply changes nothing, and the tier is the newest reply\'s',
+    guards: ['tt_older'],
+    run(m, dir, h) {
+      const w = world(h);
+      const rec = h.tmp('tier-rec-');
+      writeFileSync(join(rec, 'dp-session.json'), `${JSON.stringify({ model: 'claude-opus-5-5', from: 'claude-fable-5-2', source: 'picker', at: Date.parse('2026-09-01T00:00:00Z') })}\n`);
+      const fableTr = h.transcript([typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-fable-5-2')]);
+      const r = w.run(dir, call('Agent', { prompt: 'x', description: 'x' }, fableTr), { TIER_RECORD_DIR: rec });
+      return h.assertAll([
+        ['the send is still refused, since the fable reply is newer than the record', held(r, /RUN WAITS FOR ITS TIER/), said(r)],
+      ]);
+    },
+  },
+  {
+    name: 'tier told: after a switch to an opus model the printed line opens with the tier and holds the words about a switch to the top tier and about drawing a page, and after a switch to a fable model it holds the words about the scope and the judgement',
+    guards: ['tt_words'],
+    run(m, dir, h) {
+      const w = world(h);
+      const rec = h.tmp('tier-rec-');
+      const opus = w.run(dir, { from_model: 'claude-fable-5-2', to_model: 'claude-opus-5-5', source: 'picker' }, { TIER_RECORD_DIR: rec }, 'PostModelSwitch');
+      const fable = w.run(dir, { from_model: 'claude-opus-5-5', to_model: 'claude-fable-5-2', source: 'picker' }, { TIER_RECORD_DIR: rec }, 'PostModelSwitch');
+      return h.assertAll([
+        ['the line after a switch to opus opens with the tier', opus.status === 0 && opus.stdout.startsWith('TIER: this thread is now served by opus'), said(opus)],
+        ['it says a switch to the top tier is wanted and that drawing a page is top-tier work', /a switch to the top tier is wanted/.test(opus.stdout) && /Drawing a page is top-tier work/.test(opus.stdout), said(opus)],
+        ['it ends by saying the state line names the tier and says whether a switch is wanted', /state line of every final reply names the tier and says whether a switch is wanted/.test(opus.stdout), said(opus)],
+        ['the line after a switch to fable opens with the tier and holds the words about the scope and the judgement', fable.status === 0 && fable.stdout.startsWith('TIER: this thread is now served by fable') && /scope, the judgement and what a run returns/.test(fable.stdout), said(fable)],
+        ['it says nothing of drawing a page', !/Drawing a page/.test(fable.stdout), said(fable)],
+        ['neither print holds a dollar sign', !/\$/.test(opus.stdout + fable.stdout), said(opus)],
+      ]);
+    },
+  },
+  {
+    name: 'tier told: after a switch whose payload names no model to switch to nothing is printed and no record is written',
+    guards: ['tt_none'],
+    run(m, dir, h) {
+      const w = world(h);
+      const rec = h.tmp('tier-rec-');
+      const r = w.run(dir, { from_model: 'claude-fable-5-2', source: 'picker' }, { TIER_RECORD_DIR: rec }, 'PostModelSwitch');
+      const blank = w.run(dir, { from_model: 'claude-fable-5-2', to_model: '  ', source: 'picker' }, { TIER_RECORD_DIR: rec }, 'PostModelSwitch');
+      return h.assertAll([
+        ['nothing is printed and the exit is 0', r.status === 0 && r.stdout === '' && r.stderr === '', said(r)],
+        ['a blank model prints nothing either', blank.status === 0 && blank.stdout === '' && blank.stderr === '', said(blank)],
+        ['no record is written', readdirSync(rec).length === 0, readdirSync(rec).join(',')],
+      ]);
+    },
+  },
+  {
+    name: 'tier told: before a switch with a token count set the print is one JSON object whose only key is the system message, which holds the count and the two models and no sign of money',
+    guards: ['tt_before'],
+    run(m, dir, h) {
+      const w = world(h);
+      const rec = h.tmp('tier-rec-');
+      const tr = h.transcript([typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-fable-5-2')]);
+      const r = w.run(dir, { transcript_path: tr, from_model: 'claude-fable-5-2', to_model: 'claude-opus-5-5', requested_model: 'opus', source: 'picker', context_tokens: 182340, prompt_cache_warm: true, cache_ttl: '1h', estimated_cache_write_usd: 1.25, pricing: 'catalog' }, { TIER_RECORD_DIR: rec }, 'PreModelSwitch');
+      let parsed = null;
+      try { parsed = JSON.parse(r.stdout); } catch { /* not one JSON object */ }
+      const msg = String(parsed?.systemMessage ?? '');
+      return h.assertAll([
+        ['the exit is 0 and the print parses as one JSON object', r.status === 0 && !!parsed && typeof parsed === 'object', said(r)],
+        ['its only key is systemMessage', !!parsed && Object.keys(parsed).join(',') === 'systemMessage', r.stdout],
+        ['the message holds the number of tokens, as plain digits', /182340 tokens/.test(msg), msg],
+        ['the message holds the two models', /claude-fable-5-2/.test(msg) && /claude-opus-5-5/.test(msg), msg],
+        ['the message says the cache is warm', /cache is warm/.test(msg), msg],
+        ['the whole print holds no dollar sign, no estimate and not the word pricing', !/\$/.test(r.stdout) && !/1\.25/.test(r.stdout) && !/pricing/i.test(r.stdout), r.stdout],
+        ['no record is written by the event before a switch', readdirSync(rec).length === 0, readdirSync(rec).join(',')],
+      ]);
+    },
+  },
+  {
+    name: 'tier told: before a switch the message counts the runs this thread launched that have not returned',
+    guards: ['tt_runs', 'tt_before'],
+    run(m, dir, h) {
+      const w = world(h);
+      const rec = h.tmp('tier-rec-');
+      const notice = (s, id) => ({ type: 'user', timestamp: h.ts(s), message: { role: 'user', content: `<task-notification>\n<task-id>${id}</task-id>\n<status>completed</status>\n</task-notification>` } });
+      const launch = [typed(h, 0, 'Go.'), h.tool(1, 'tu-run', 'Agent', { prompt: 'x', description: 'x' }), h.result(2, 'tu-run', 'Async agent launched in background. Task ID: run-one. You will be notified.')];
+      const trOut = h.transcript([...launch, modelReply(h, 3, 'claude-fable-5-2')]);
+      const trBack = h.transcript([...launch, notice(3, 'run-one'), modelReply(h, 4, 'claude-fable-5-2')]);
+      const trAgent = h.transcript([typed(h, 0, 'Go.'), h.tool(1, 'tu-ag', 'Agent', { prompt: 'x', description: 'x' }), h.result(2, 'tu-ag', 'agentId: run-two (working in the background)'), modelReply(h, 3, 'claude-fable-5-2')]);
+      const trNone = h.transcript([typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-fable-5-2')]);
+      const payload = (tr) => ({ transcript_path: tr, from_model: 'claude-fable-5-2', to_model: 'claude-opus-5-5', source: 'picker' });
+      const say = (tr) => { const r = w.run(dir, payload(tr), { TIER_RECORD_DIR: rec }, 'PreModelSwitch'); try { return String(JSON.parse(r.stdout).systemMessage); } catch { return said(r); } };
+      const out = say(trOut);
+      const back = say(trBack);
+      const ag = say(trAgent);
+      const none = say(trNone);
+      return h.assertAll([
+        ['with one launch and no notice the message says one run has not returned', /One run this thread launched has not returned/.test(out), out],
+        ['with the notice present it says no run is still out', /No run this thread launched is still out/.test(back) && !/has not returned/.test(back), back],
+        ['a launch told by an agent id and the words about the background counts as well', /One run this thread launched has not returned/.test(ag), ag],
+        ['a thread with no launch says no run is still out', /No run this thread launched is still out/.test(none), none],
+      ]);
+    },
+  },
+  {
+    name: 'tier told: before a switch in a thread whose newest reply ends in a call of ExitPlanMode with no result the message says a page waits for its approval at the button',
+    guards: ['tt_before'],
+    run(m, dir, h) {
+      const w = world(h);
+      const rec = h.tmp('tier-rec-');
+      const waiting = h.transcript([typed(h, 0, 'Go.'), h.tool(1, 'tu-plan', 'ExitPlanMode', { plan: 'a plan' })]);
+      const answered = h.transcript([typed(h, 0, 'Go.'), ...approval(h, 1, 'tu-plan'), modelReply(h, 3, 'claude-fable-5-2')]);
+      const say = (tr) => { const r = w.run(dir, { transcript_path: tr, from_model: 'claude-fable-5-2', to_model: 'claude-opus-5-5', source: 'picker' }, { TIER_RECORD_DIR: rec }, 'PreModelSwitch'); try { return String(JSON.parse(r.stdout).systemMessage); } catch { return said(r); } };
+      const a = say(waiting);
+      const b = say(answered);
+      return h.assertAll([
+        ['with the call unanswered the message says a page waits for its approval at the button', /A page waits for its approval at the button/.test(a), a],
+        ['it says a switch there has lost the button before', /lost the button before/.test(a), a],
+        ['with the call answered the message does not say it', !/waits for its approval/.test(b), b],
+      ]);
+    },
+  },
+  {
+    name: 'tier told: before a switch whose payload names no model to switch to nothing is printed',
+    guards: ['tt_before'],
+    run(m, dir, h) {
+      const w = world(h);
+      const rec = h.tmp('tier-rec-');
+      const r = w.run(dir, { from_model: 'claude-fable-5-2', source: 'picker', context_tokens: 100 }, { TIER_RECORD_DIR: rec }, 'PreModelSwitch');
+      const blank = w.run(dir, { from_model: 'claude-fable-5-2', to_model: '', source: 'picker' }, { TIER_RECORD_DIR: rec }, 'PreModelSwitch');
+      return h.assertAll([
+        ['nothing is printed and the exit is 0', r.status === 0 && r.stdout === '' && r.stderr === '', said(r)],
+        ['an empty model prints nothing either', blank.status === 0 && blank.stdout === '' && blank.stderr === '', said(blank)],
+      ]);
+    },
+  },
+  {
+    name: 'tier told: at a typed message a line that opens with SERVING names the tier of the newest reply, and says a switch to the top tier is wanted before a page is drawn only where the tier is not the top one',
+    guards: ['tt_serving'],
+    run(m, dir, h) {
+      const w = world(h);
+      const rec = h.tmp('tier-rec-');
+      const at = (model) => w.run(dir, { transcript_path: h.transcript([typed(h, 0, 'Go.'), modelReply(h, 1, model)]), prompt: 'Go.' }, { TIER_RECORD_DIR: rec }, 'UserPromptSubmit');
+      const fable = at('claude-fable-5-2');
+      const opus = at('claude-opus-5-5');
+      const lineOf = (r) => r.stdout.split('\n').find((l) => l.startsWith('SERVING: ')) ?? '';
+      return h.assertAll([
+        ['with a fable reply the print holds a line that opens SERVING: fable', fable.status === 0 && lineOf(fable).startsWith('SERVING: fable'), said(fable)],
+        ['that line says it was read from the newest reply and that the state line names the tier and says whether a switch is wanted', /newest reply/.test(lineOf(fable)) && /names this tier and says whether a switch is wanted/.test(lineOf(fable)), lineOf(fable)],
+        ['that line says nothing of drawing a page', !/Drawing a page/.test(lineOf(fable)), lineOf(fable)],
+        ['the line follows the page line', fable.stdout.indexOf('HOW WORK GOES HERE') >= 0 && fable.stdout.indexOf('HOW WORK GOES HERE') < fable.stdout.indexOf('SERVING: '), said(fable)],
+        ['with an opus reply the line opens SERVING: opus and holds the words about a switch to the top tier before a page is drawn', lineOf(opus).startsWith('SERVING: opus') && /before a page is drawn the state line says a switch to the top tier is wanted/.test(lineOf(opus)), lineOf(opus)],
+      ]);
+    },
+  },
+  {
+    name: 'tier told: at a start whose payload names a model the record is written and the SERVING line names its family, and at a start naming none, with no reply and no record, no SERVING line is printed',
+    guards: ['tt_start', 'tt_serving'],
+    run(m, dir, h) {
+      const w = world(h);
+      const rec = h.tmp('tier-rec-');
+      const rec2 = h.tmp('tier-rec-');
+      const named = w.run(dir, { model: 'claude-fable-5-2', source: 'startup' }, { TIER_RECORD_DIR: rec }, 'SessionStart');
+      let saved = null;
+      try { saved = JSON.parse(readFileSync(join(rec, 'dp-session.json'), 'utf8')); } catch { /* none written */ }
+      const unnamed = w.run(dir, { source: 'startup' }, { TIER_RECORD_DIR: rec2 }, 'SessionStart');
+      const lineOf = (r) => r.stdout.split('\n').find((l) => l.startsWith('SERVING: ')) ?? '';
+      return h.assertAll([
+        ['the record holds the model and the source start', !!saved && saved.model === 'claude-fable-5-2' && saved.source === 'start', JSON.stringify(saved)],
+        ['the print holds a line that opens SERVING: fable, read from the record', lineOf(named).startsWith('SERVING: fable') && /the record/.test(lineOf(named)), said(named)],
+        ['a start naming no model, with no reply and no record, prints no SERVING line and writes no record', unnamed.status === 0 && lineOf(unnamed) === '' && readdirSync(rec2).length === 0, said(unnamed)],
+      ]);
+    },
+  },
+  {
+    name: 'tier told: at the Stop event, in a planted repository that is not the hub, a final reply written by a sonnet model whose state line names no tier is refused through the dispatcher',
+    guards: ['hs_run'],
+    run(m, dir, h) {
+      const guard = readFileSync(join(dir, 'stop-guard.mjs'), 'utf8');
+      const hub = hubCopy(h, dir, [], { 'stop-guard.mjs': guard });
+      const { launch } = planted(h, {});
+      const tr = (text) => h.transcript([typed(h, 0, 'Go.'), { type: 'assistant', timestamp: h.ts(1), message: { role: 'assistant', model: 'claude-sonnet-5-5', content: [{ type: 'text', text }] } }]);
+      const bad = disp(h, hub, 'Stop', { transcript_path: tr('The work is done.\n\nState: finished.') }, { launch });
+      const good = disp(h, hub, 'Stop', { transcript_path: tr('The work is done.\n\nState: finished. This thread is on Sonnet and no switch is wanted.') }, { launch });
+      return h.assertAll([
+        ['the reply with no tier in its state line is refused with exit 2 and the words of the fault', bad.status === 2 && /its state line does not tell the tier/.test(bad.stderr), said(bad)],
+        ['the refusal names the family of the model that wrote the reply', /sonnet/i.test(bad.stderr), said(bad)],
+        ['the same reply with the tier told passes', passes(good), said(good)],
       ]);
     },
   },
@@ -2022,7 +2225,8 @@ export const cases = [
         typed(h, 68400, fourth),
       ], { filed: false, sid: 'rc-session' });
       const payload = (source, extra = {}) => ({ source, transcript_path: record, session_id: 'rc-session', ...extra });
-      const env = { env: { TMPDIR: tmpRoot } };
+      const tierRec = h.tmp('dp-tier-');
+      const env = { env: { TMPDIR: tmpRoot, TIER_RECORD_DIR: tierRec } };
       const start = disp(h, dir, 'SessionStart', payload('startup'), env);
       const got = existsSync(file) ? readFileSync(file, 'utf8') : null;
       const expected = [RECALL_FIRST, '', '## 1. Oct 1, 05:00', '', first, '', '## 2. Oct 1, 06:00', '', queued, '', '## 3. Oct 1, 19:15', '', third, '', '## 4. Oct 2, 00:00', '', fourth, ''].join('\n');
@@ -2030,20 +2234,22 @@ export const cases = [
       const resume = disp(h, dir, 'SessionStart', payload('resume'), env);
       const agentRoot = h.tmp('dp-tmp-');
       const agentRec = recallSession(h, agentRoot, () => [typed(h, 0, first)], { filed: false, sid: 'rc-session' });
-      const agent = disp(h, dir, 'SessionStart', { source: 'startup', transcript_path: agentRec.record, session_id: 'rc-session', agent_id: 'a1' }, { env: { TMPDIR: agentRoot } });
+      const agent = disp(h, dir, 'SessionStart', { source: 'startup', transcript_path: agentRec.record, session_id: 'rc-session', agent_id: 'a1' }, { env: { TMPDIR: agentRoot, TIER_RECORD_DIR: tierRec } });
       const bareRoot = h.tmp('dp-tmp-');
-      const bare = disp(h, dir, 'SessionStart', { source: 'compact', session_id: 'rc-session' }, { env: { TMPDIR: bareRoot } });
+      const bare = disp(h, dir, 'SessionStart', { source: 'compact', session_id: 'rc-session' }, { env: { TMPDIR: bareRoot, TIER_RECORD_DIR: tierRec } });
       const blocked = join(h.tmp('dp-tmp-'), 'not-a-folder');
       writeFileSync(blocked, 'a file where a folder is needed\n');
       const blockedRec = recallSession(h, blocked, () => [typed(h, 0, first)], { filed: false, sid: 'rc-session' });
-      const failed = disp(h, dir, 'SessionStart', { source: 'compact', transcript_path: blockedRec.record, session_id: 'rc-session' }, { env: { TMPDIR: blocked } });
+      const failed = disp(h, dir, 'SessionStart', { source: 'compact', transcript_path: blockedRec.record, session_id: 'rc-session' }, { env: { TMPDIR: blocked, TIER_RECORD_DIR: tierRec } });
       const failLines = failed.stdout.split('\n').filter((l) => /^TYPED MESSAGES NOT FILED: /.test(l));
+      const startLines = start.stdout.split('\n').filter(Boolean);
+      const resumeLines = resume.stdout.split('\n').filter(Boolean);
       return h.assertAll([
-        ['a start with a transcript prints the one line and nothing else', start.status === 0 && start.stdout === `${pageLine(dir)}\n`, said(start)],
+        ['a start with a transcript prints the page line, then one line that opens SERVING: planted-model, and nothing else', start.status === 0 && startLines.length === 2 && startLines[0] === pageLine(dir) && startLines[1].startsWith('SERVING: planted-model') && start.stdout === `${startLines.join('\n')}\n`, said(start)],
         ['the file stands in the session scratchpad and holds block A1, then each typed message whole under its heading with its California time', got === expected, `${file}\n${got}`],
         ['no hook feedback, notification, hand-back, slash command, tool result or summary is in it', got !== null && !/planted/.test(got), String(got)],
-        ['a compaction start prints the one line, then one line that names the file by its full path and the count of messages', compact.status === 0 && compact.stdout.startsWith(`${pageLine(dir)}\n`) && compact.stdout.includes(`TYPED MESSAGES FILED: ${file} holds the 4 typed messages`) && compact.stdout.split('\n').filter(Boolean).length === 2, said(compact)],
-        ['a resume prints the one line only', resume.status === 0 && resume.stdout === `${pageLine(dir)}\n`, said(resume)],
+        ['a compaction start opens with the page line, holds one line that opens SERVING: planted-model and the line that names the file by its full path and the count of messages, and has three lines that are not empty', compact.status === 0 && compact.stdout.startsWith(`${pageLine(dir)}\n`) && compact.stdout.split('\n').filter((l) => l.startsWith('SERVING: planted-model')).length === 1 && compact.stdout.includes(`TYPED MESSAGES FILED: ${file} holds the 4 typed messages`) && compact.stdout.split('\n').filter(Boolean).length === 3, said(compact)],
+        ['a resume prints the page line, then one line that opens SERVING: planted-model, and nothing else', resume.status === 0 && resumeLines.length === 2 && resumeLines[0] === pageLine(dir) && resumeLines[1].startsWith('SERVING: planted-model') && resume.stdout === `${resumeLines.join('\n')}\n`, said(resume)],
         ['an agent\'s start files nothing and prints nothing', agent.status === 0 && agent.stdout === '' && !existsSync(recallPath(agentRoot, agentRec.record, 'rc-session')), said(agent)],
         ['a start with no transcript prints the one line only and makes no folder', bare.status === 0 && bare.stdout === `${pageLine(dir)}\n` && readdirSync(bareRoot).length === 0, said(bare)],
         ['a file that cannot be written is one line that says so and why, with the one line before it, and the start exits 0', failed.status === 0 && failed.stdout.startsWith(`${pageLine(dir)}\n`) && failLines.length === 1 && /could not be written/.test(failLines[0]), said(failed)],
@@ -2384,7 +2590,7 @@ export const plants = {
   dp_push_refusal: ["    if (o.deny) { process.stderr.write(o.reason + '\\n'); latchAfter(p, o.reason); return 2; }\n    if (o.status !== 0", "    if (false) { process.stderr.write(o.reason + '\\n'); return 2; }\n    if (o.status !== 0", 'hook-dispatch.mjs'],
   dp_unclean: ['    if (o.status !== 0 && !READS.has(tool)) {', '    if (false) {', 'hook-dispatch.mjs'],
   dp_page_prompt: ["  if (event === 'UserPromptSubmit') {\n    process.stdout.write(`${PAGE_LINE}\\n`);", "  if (event === 'UserPromptSubmit') {\n    void 0;", 'hook-dispatch.mjs'],
-  dp_page_start: ["    process.stdout.write(`${PAGE_LINE}\\n`);\n    try { const more = moreThanOneRepoLine(p, root);", "    void 0;\n    try { const more = moreThanOneRepoLine(p, root);", 'hook-dispatch.mjs'],
+  dp_page_start: ["    process.stdout.write(`${PAGE_LINE}\\n`);\n    // A start that names the session's model", "    void 0;\n    // A start that names the session's model", 'hook-dispatch.mjs'],
   dp_start_main_only: ["  if (event === 'SessionStart' && !p.agent_id) {\n    const root", "  if (event === 'SessionStart') {\n    const root", 'hook-dispatch.mjs'],
   dp_bring_merge: ["    const merged = git(dir, ['merge', '--ff-only', 'origin/main']);", "    const merged = git(dir, ['status']);", 'hook-dispatch.mjs'],
   dp_bring_source: ["  if (p?.agent_id || !(p?.source === 'startup' || p?.source === 'resume')) return [];", '  if (p?.agent_id) return [];', 'hook-dispatch.mjs'],
@@ -2517,7 +2723,16 @@ export const plants = {
   rt_hold: ["  if (!id || !isTopTier(id)) return null;\n  return tierRefusal('RUN WAITS", "  return null;\n  return tierRefusal('RUN WAITS", 'hook-dispatch.mjs'],
   rt_agent: ["  if (p.agent_id || !NEW_STARTS.has(String(p.tool_name ?? ''))) return null;\n  const id", "  if (!NEW_STARTS.has(String(p.tool_name ?? ''))) return null;\n  const id", 'hook-dispatch.mjs'],
   rt_command: ["const m = /Set model to[^`]*`([^`]*)`/.exec(tail.textOf(e));", 'const m = null;', 'hook-dispatch.mjs'],
-  rt_line: ["const RUN_TIER_LINE = '/model claude-opus-5-5';", "const RUN_TIER_LINE = '/model planted';", 'hook-dispatch.mjs'],
+  rt_line: ["no run is still out. Say in the state line that a switch to a lower tier is wanted, and end the turn.';", "no run is still out. Say so.';", 'hook-dispatch.mjs'],
+  tt_now: ["  const id = servingNow(p, tail.tailEntries(mainTranscript(p), 2 * 1024 * 1024));", "  const id = servingModel(tail.tailEntries(mainTranscript(p), 2 * 1024 * 1024));", 'hook-dispatch.mjs'],
+  tt_older: ['  return Number(rec.at) > last ? rec.model.trim() : id;', '  return rec.model.trim();', 'hook-dispatch.mjs'],
+  tt_write: ['  writeFileSync(tierFile(p), `${JSON.stringify(rec)}\\n`);', '  void 0;', 'hook-dispatch.mjs'],
+  tt_none: ["    if (p.agent_id || !to) return 0;\n    try { recordSwitch(", "    if (p.agent_id) return 0;\n    try { recordSwitch(", 'hook-dispatch.mjs'],
+  tt_before: ["  if (pageWaits(entries)) parts.push(", "  if (false) parts.push(", 'hook-dispatch.mjs'],
+  tt_runs: ["  for (const [id, at] of launched) if (!(noticed.has(id) && noticed.get(id) > at)) n++;", "  for (const [id, at] of launched) if (id && at >= 0) n++;", 'hook-dispatch.mjs'],
+  tt_serving: ["  return isTopTier(now) ? base : `${base} Drawing", "  return !isTopTier(now) ? base : `${base} Drawing", 'hook-dispatch.mjs'],
+  tt_start: ["      try { recordSwitch(p, p.model, '', 'start'); }", "      try { void 0; }", 'hook-dispatch.mjs'],
+  tt_words: ["    ? 'Its turns are for the scope, the judgement and what a run returns. '", "    ? 'Its turns are for work. '", 'hook-dispatch.mjs'],
   rt_no_latch: ["  if (!id || !isTopTier(id)) return null;\n  return tierRefusal('RUN WAITS", "  if (!id || !isTopTier(id)) return null;\n  latchAfter(p, 'planted run tier refusal');\n  return tierRefusal('RUN WAITS", 'hook-dispatch.mjs'],
   st_hold: ["  if (typeof m !== 'string' || /sonnet|haiku/i.test(m)) return null;", '  return null;', 'hook-dispatch.mjs'],
   st_sonnet: ["/sonnet|haiku/i.test(m)", '/sonnet/i.test(m)', 'hook-dispatch.mjs'],
@@ -2562,7 +2777,7 @@ export const plants = {
   rn_step_first: ['  return ok.entries.slice(ok.at + 1).some(', '  return true || ok.entries.slice(ok.at + 1).some(', 'hook-dispatch.mjs'],
   rn_step_after: ['ok.entries.slice(ok.at + 1).some(', 'ok.entries.some(', 'hook-dispatch.mjs'],
   rn_step_page: ['&& launched(b.input) === page));', '&& !!launched(b.input)));', 'hook-dispatch.mjs'],
-  rn_what: ["return tierRefusal('RUN WAITS FOR ITS TIER:', id, RUN_TIER_WHAT, RUN_TIER_LINE);", "return tierRefusal('RUN WAITS FOR ITS TIER:', id, 'A run is made a tier lower.', RUN_TIER_LINE);", 'hook-dispatch.mjs'],
+  rn_what: ["return tierRefusal('RUN WAITS FOR ITS TIER:', id, RUN_TIER_WHAT);", "return tierRefusal('RUN WAITS FOR ITS TIER:', id, 'A run is made a tier lower.');", 'hook-dispatch.mjs'],
   wp_enter_none: ['    return planEntry && h.correction ? NO_PAGE_TEXT : null;', '    return null;', 'hook-dispatch.mjs'],
   wp_enter_mode: ["tool === 'EnterPlanMode' && !/plan/i.test(String(p.permission_mode ?? ''));", "tool === 'EnterPlanMode';", 'hook-dispatch.mjs'],
   wp_enter_stop: ['    if (h.stop) return h.waiting.length ? WAITING_TEXT(true, h.waiting) : STOP_TEXT;\n    return planEntry', '    if (h.stop && planExit) return h.waiting.length ? WAITING_TEXT(true, h.waiting) : STOP_TEXT;\n    return planEntry', 'hook-dispatch.mjs'],

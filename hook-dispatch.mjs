@@ -77,8 +77,6 @@ try { pushGuard = await import('./push-guard.mjs'); } catch { pushGuard = null; 
 
 const HUB = dirname(fileURLToPath(import.meta.url));
 const EVENTS = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'Stop', 'PreModelSwitch', 'PostModelSwitch', 'ConfigChange'];
-// The model command that puts the main thread a tier lower for a run.
-const RUN_TIER_LINE = '/model claude-opus-5-5';
 const READS = new Set(['Read', 'Glob', 'Grep', 'WebFetch', 'WebSearch', 'ToolSearch', 'TaskList', 'TaskGet',
   'ListAgents', 'ReadNotifications', 'EnterPlanMode', 'ExitPlanMode', 'Skill']);
 // Repo shims that only call a hub script: run once per event, not once per repo, as this folder's script.
@@ -1091,13 +1089,154 @@ export function servingModel(entries) {
 }
 /** Is the model id a top-tier one? @returns {boolean} true where the id carries fable or mythos. */
 export function isTopTier(id) { return /fable|mythos/i.test(String(id ?? '')); }
+/** The family of a model id: the first of fable, mythos, opus, sonnet and haiku that the id holds, in lower case, and the id itself where it holds none. */
+export function modelFamily(id) {
+  const s = String(id ?? '').trim();
+  const m = /fable|mythos|opus|sonnet|haiku/i.exec(s);
+  return m ? m[0].toLowerCase() : s;
+}
+
+// A switch of model is recorded under ~/.claude/tier/, one file for each session, so that the hold on a run reads the new tier at once.
+const tierFile = (p) => join(process.env.TIER_RECORD_DIR || join(homedir(), '.claude', 'tier'), `${safeId(p)}.json`);
+
+/**
+ * Record the model the main thread was switched to.
+ * @param {object} p  a payload naming the session.
+ * @param {string} to  the model switched to; empty records nothing.
+ * @param {string} from  the model switched from.
+ * @param {string} source  where the switch came from.
+ * @returns {object|null} the record written (model, from, source and the time in milliseconds as `at`), or null where `to` is empty.
+ */
+export function recordSwitch(p, to, from, source) {
+  const model = String(to ?? '').trim();
+  if (!model) return null;
+  const rec = { model, from: String(from ?? '').trim(), source: String(source ?? '').trim(), at: Date.now() };
+  mkdirSync(dirname(tierFile(p)), { recursive: true });
+  writeFileSync(tierFile(p), `${JSON.stringify(rec)}\n`);
+  return rec;
+}
+
+/**
+ * The model that serves the main thread now.
+ * @returns {string|null} the model of the recorded switch where its time is later than the time of the newest reply of the main thread,
+ *   and what `servingModel` gives otherwise: a reply written after the switch shows the model itself.
+ */
+export function servingNow(p, entries) {
+  const id = servingModel(entries);
+  let rec = null;
+  try { rec = JSON.parse(readFileSync(tierFile(p), 'utf8')); } catch { return id; }
+  if (!rec || typeof rec.model !== 'string' || !rec.model.trim() || !Number.isFinite(Number(rec.at))) return id;
+  let last = 0;
+  for (const e of entries ?? []) {
+    if (!e || e.isSidechain || e.agentId || e.type !== 'assistant') continue;
+    const m = e.message?.model;
+    if (typeof m !== 'string' || !m.trim() || m.trim() === '<synthetic>') continue;
+    const t = Date.parse(e.timestamp ?? '');
+    if (Number.isFinite(t) && t > last) last = t;
+  }
+  return Number(rec.at) > last ? rec.model.trim() : id;
+}
+
+/** The one line printed after a switch, telling the session its tier. */
+function tierToldLine(to, from, source) {
+  const head = `TIER: this thread is now served by ${modelFamily(to)} (${to}), switched from ${String(from ?? '').trim() || 'a model not named'}, source ${String(source ?? '').trim() || 'not stated'}. `;
+  const body = isTopTier(to)
+    ? 'Its turns are for the scope, the judgement and what a run returns. '
+    : 'This tier sends the steps of an approved page and judges nothing alone: where a step ends other than as it should, the state line says a switch to the top tier is wanted and the turn ends. Drawing a page is top-tier work, so the same is said before a page is drawn. ';
+  return `${head}${body}The state line of every final reply names the tier and says whether a switch is wanted.`;
+}
+
+/** The text of one tool result block, whether its content is a string or a list of text blocks. */
+function resultText(b) {
+  const c = b?.content;
+  if (typeof c === 'string') return c;
+  return Array.isArray(c) ? c.map((x) => (typeof x?.text === 'string' ? x.text : '')).join('\n') : '';
+}
+
+/**
+ * The runs this thread launched that have not returned, read from entries of the main thread.
+ * A launch is a tool result whose text holds `launched in background. Task ID: ` and an id, or `agentId: ` and an id with the words
+ * `working in the background`; it has returned where a later user entry holds `<task-notification>` and `<task-id>`, the id, `</task-id>`.
+ * @returns {number} the number of launches, each counted once by its id, with no later notice of that id.
+ */
+export function runsOut(entries) {
+  const launched = new Map();
+  const noticed = new Map();
+  (entries ?? []).forEach((e, i) => {
+    if (!e || e.isSidechain || e.agentId || e.type !== 'user') return;
+    const c = e.message?.content;
+    if (Array.isArray(c)) {
+      for (const b of c) {
+        if (b?.type !== 'tool_result') continue;
+        const t = resultText(b);
+        const a = /launched in background\. Task ID: ([A-Za-z0-9_-]+)/.exec(t);
+        if (a && !launched.has(a[1])) launched.set(a[1], i);
+        const g = /agentId: ([A-Za-z0-9_-]+)/.exec(t);
+        if (g && /working in the background/.test(t) && !launched.has(g[1])) launched.set(g[1], i);
+      }
+    }
+    const text = tail.textOf(e);
+    if (text.includes('<task-notification>')) for (const m of text.matchAll(/<task-id>([^<]*)<\/task-id>/g)) noticed.set(m[1].trim(), i);
+  });
+  let n = 0;
+  for (const [id, at] of launched) if (!(noticed.has(id) && noticed.get(id) > at)) n++;
+  return n;
+}
+
+/** Does a page wait for its approval at the button? True where the newest reply of the main thread ends in a call of ExitPlanMode that no later entry answers. */
+export function pageWaits(entries) {
+  const list = entries ?? [];
+  let at = -1;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const e = list[i];
+    if (e && !e.isSidechain && !e.agentId && e.type === 'assistant' && Array.isArray(e.message?.content) && e.message.content.length) { at = i; break; }
+  }
+  if (at < 0) return false;
+  const blocks = list[at].message.content;
+  const lastBlock = blocks[blocks.length - 1];
+  if (lastBlock?.type !== 'tool_use' || lastBlock.name !== 'ExitPlanMode') return false;
+  for (let i = at + 1; i < list.length; i++) {
+    const c = list[i]?.message?.content;
+    if (Array.isArray(c) && c.some((b) => b?.type === 'tool_result' && b.tool_use_id === lastBlock.id)) return false;
+  }
+  return true;
+}
+
+/** The words shown before a switch of model. No amount of money is read or printed. */
+function beforeSwitchMessage(p, entries) {
+  const to = String(p.to_model).trim();
+  const from = String(p.from_model ?? '').trim() || 'a model not named';
+  const parts = [`SWITCH OF TIER: this thread goes from ${modelFamily(from)} (${from}) to ${modelFamily(to)} (${to}), source ${String(p.source ?? '').trim() || 'not stated'}.`];
+  const tokens = Number(p.context_tokens);
+  if (typeof p.context_tokens === 'number' && Number.isFinite(tokens)) parts.push(`${Math.trunc(tokens)} tokens are sent again with the next request.`);
+  if (p.prompt_cache_warm === true) parts.push('The prompt cache is warm.');
+  else if (p.prompt_cache_warm === false) parts.push('The prompt cache is cold.');
+  const out = runsOut(entries);
+  parts.push(out === 0 ? 'No run this thread launched is still out.' : out === 1 ? 'One run this thread launched has not returned.' : `${out} runs this thread launched have not returned.`);
+  if (pageWaits(entries)) parts.push('A page waits for its approval at the button, and a switch there has lost the button before.');
+  parts.push('Nothing is held: the switch goes on as the app would make it.');
+  return parts.join(' ');
+}
+
+/**
+ * The line that tells which tier serves, printed at a typed message and at a start.
+ * @returns {string|null} the line, or null where no model can be read from the newest reply or from a record.
+ */
+function servingLine(p) {
+  const entries = tail.tailEntries(mainTranscript(p), 2 * 1024 * 1024);
+  const now = servingNow(p, entries);
+  if (!now) return null;
+  const src = now === servingModel(entries) ? 'the newest reply' : 'the record of a switch or of the start';
+  const base = `SERVING: ${modelFamily(now)} (${now}), read from ${src}. The state line of a final reply names this tier and says whether a switch is wanted.`;
+  return isTopTier(now) ? base : `${base} Drawing a page is top-tier work: before a page is drawn the state line says a switch to the top tier is wanted and the turn ends.`;
+}
 
 // What the run tier's refusal says of the sends that pass on the top tier.
 const RUN_TIER_WHAT = 'A run is made on the cheapest tier, because the top tier is paid for judgement and a run needs none. '
   + 'Three calls pass on the top tier: in plan mode, the checker sent a page\'s path and the word walk; outside plan mode, the hub\'s run script launched with the Workflow tool for a page that stands as it was approved; '
   + 'and, once that script has been launched for the page, a worker or a checker sent the page\'s path, the word step and the step\'s number. For any other send the thread is put a tier lower.';
-const tierRefusal = (head, id, what, line) => `${head} the main thread is served by ${id}, read from the newest reply of the thread or from a model command after it. ${what} `
-  + `Type ${line} alone while the thread is idle. Say so in one plain line and end the turn.`;
+const tierRefusal = (head, id, what) => `${head} the main thread is served by ${id}, read from the newest reply of the thread or from a model command after it. ${what} `
+  + 'The switch is made in the app, while the thread is idle, no page waits for its approval at the button and no run is still out. Say in the state line that a switch to a lower tier is wanted, and end the turn.';
 
 /**
  * HOLD 6: the run waits for its tier. On the main thread a new start is refused while a top-tier model serves, but for the walk of a page
@@ -1106,11 +1245,11 @@ const tierRefusal = (head, id, what, line) => `${head} the main thread is served
  */
 function holdRunTier(p) {
   if (p.agent_id || !NEW_STARTS.has(String(p.tool_name ?? ''))) return null;
-  const id = servingModel(tail.tailEntries(mainTranscript(p), 2 * 1024 * 1024));
+  const id = servingNow(p, tail.tailEntries(mainTranscript(p), 2 * 1024 * 1024));
   if (isWalkSend(p)) return null;
   if (isRunSend(p, id)) return null;
   if (!id || !isTopTier(id)) return null;
-  return tierRefusal('RUN WAITS FOR ITS TIER:', id, RUN_TIER_WHAT, RUN_TIER_LINE);
+  return tierRefusal('RUN WAITS FOR ITS TIER:', id, RUN_TIER_WHAT);
 }
 
 /**
@@ -1436,6 +1575,11 @@ async function main(event, raw, p) {
     try { installRoles(); } catch (e) { process.stderr.write(`hook-dispatch.mjs: the roles were not written at the user level: ${e?.message ?? e}\n`); }
     for (const l of lines) process.stdout.write(`${l}\n`);
     process.stdout.write(`${PAGE_LINE}\n`);
+    // A start that names the session's model records it, so that a session with no reply yet has its tier on record.
+    if (typeof p.model === 'string' && p.model.trim()) {
+      try { recordSwitch(p, p.model, '', 'start'); } catch (e) { process.stderr.write(`hook-dispatch.mjs: the model of the start was not recorded: ${e?.message ?? e}\n`); }
+    }
+    try { const serving = servingLine(p); if (serving) process.stdout.write(`${serving}\n`); } catch { /* the start prints without the line */ }
     try { const more = moreThanOneRepoLine(p, root); if (more) process.stdout.write(`${more}\n`); } catch { /* the start prints without the line */ }
     // The typed messages are filed at every start: the file is written whole only where it is not there, and otherwise added to. A file that cannot be written refuses nothing: the start says so, in one line.
     try {
@@ -1444,8 +1588,25 @@ async function main(event, raw, p) {
       else if (!filed.skipped) process.stdout.write(`TYPED MESSAGES NOT FILED: ${filed.why}. Nothing is refused for it.\n`);
     } catch (e) { process.stdout.write(`TYPED MESSAGES NOT FILED: ${e?.message ?? e}. Nothing is refused for it.\n`); }
   }
+  if (event === 'PreModelSwitch') {
+    // Before a switch the session is shown what it does, as one message, and nothing is held and no decision is given.
+    if (p.agent_id || !String(p.to_model ?? '').trim()) return 0;
+    let entries = [];
+    try { entries = tail.tailEntries(mainTranscript(p), 2 * 1024 * 1024); } catch { /* the message is made without the thread */ }
+    process.stdout.write(`${JSON.stringify({ systemMessage: beforeSwitchMessage(p, entries) })}\n`);
+    return 0;
+  }
+  if (event === 'PostModelSwitch') {
+    // After a switch the record is written and the session is told its tier; a payload that names no model prints and writes nothing.
+    const to = String(p.to_model ?? '').trim();
+    if (p.agent_id || !to) return 0;
+    try { recordSwitch(p, to, p.from_model, p.source); } catch (e) { process.stderr.write(`hook-dispatch.mjs: the switch was not recorded: ${e?.message ?? e}\n`); }
+    process.stdout.write(`${tierToldLine(to, p.from_model, p.source)}\n`);
+    return 0;
+  }
   if (event === 'UserPromptSubmit') {
     process.stdout.write(`${PAGE_LINE}\n`);
+    if (!p.agent_id) { try { const serving = servingLine(p); if (serving) process.stdout.write(`${serving}\n`); } catch { /* the message is answered without the line */ } }
     // The message this prompt carries is added to the file of the typed messages. A file that cannot be kept current refuses nothing and prints nothing.
     if (!p.agent_id) {
       try { keepTypedMessages(p, typeof p.prompt === 'string' ? p.prompt : null); } catch (e) { process.stderr.write(`hook-dispatch.mjs: the typed messages were not kept current: ${e?.message ?? e}\n`); }

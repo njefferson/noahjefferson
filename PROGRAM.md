@@ -65,7 +65,7 @@ The pieces of work in the order they are taken. Each numbered line is one piece:
 4. Where the work stands, kept in this list and told at the end of every run: P-646.
 5. Two settings outside the hub that bear on secrets and on the network, each put as an exact need: P-657, P-658.
 6. Part 6, the requirements on a live page: P-632.
-7. What comes back first of what was retired on 12 November 2026, the tier told taken first: P-709, P-710, P-711, P-712, P-713, P-714.
+7. What comes back first of what was retired on 12 November 2026, the tier told taken first: P-709, P-610, P-710, P-711, P-712, P-713, P-714.
 8. Part 9, the apps' side: P-635, P-656.
 9. The run script sends together the steps that share no file, and puts right what a checker named: P-645, P-648, P-649.
 10. Part 3, a step put right without a new signature: P-628, P-653.
@@ -6969,6 +6969,8 @@ Depends: none.
 
 Repository: hub. Goal: 5. State: open. Plan: none.
 
+Known: on 1 December 2026 the same thing stopped a landing a third time, after 10 and 18 November. A page that made the dispatcher print one more line at a start was drawn without lines 18, 21 and 22 of the template, its steps ran only their own cases, and one case that asserts what a start prints was red at the landing, after six agents and twenty-seven minutes. The judgement of that day had said of the plan seed's standing text that the walk and the procedure answer its purpose (entries R-5-26 and R-1-12 of plans/retired/judgement.md), and this stop showed that they do not yet: this item is what brings that text back to the steps of a page, and it stands on line 7 of the order for that.
+
 Acceptance: A page with a step that edits a guard file lands without a stale planted failure stopping it.
 
 Depends: none.
@@ -7823,7 +7825,9 @@ Depends: none.
 
 ### P-709. Q-HUB-655: Nothing tells which tier serves a thread or when a switch of tier is wanted
 
-Repository: hub. Goal: 2. State: open. Plan: none.
+Repository: hub. Goal: 2. State: done. Plan: none.
+
+Done: The stop guard refuses a final reply whose state line does not name the tier that wrote it or say whether a switch is wanted, the dispatcher prints the serving tier at a typed message and at a start, shows a switch before it and records it after it with no amount of money, and the pages say the switch is made in the app.
 
 Acceptance: A final reply whose state line does not name the serving tier as the transcript shows it, or does not say whether a switch is wanted, is refused, with a case each way and a planted failure; a turn that wants another tier ends on that line; a switch prints from which tier to which, what is sent again in tokens and whether a run is in flight; no amount of money is printed; and the same holds in a session started in an app's repository alone.
 
