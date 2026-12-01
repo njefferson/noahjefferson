@@ -32,8 +32,8 @@
     "examples": "node example-check.mjs"
   },
   "devDependencies": {
-    "axe-core": "4.14.0",
-    "playwright-core": "1.64.1"
+    "axe-core": "4.14.1",
+    "playwright-core": "1.65.1"
   },
   "//browser": "playwright-core 1.64.1 is installed and expects chromium revision 1248 (browsers.json); the session sandbox holds chromium revision 1243 at /opt/pw-browsers/chromium, the path a11y-gate.mjs launches, so the installed pair is NOT matched by revision. The scripts launch that hardcoded executablePath. Run on 2026-11-13 at this pair, npm run a11y ended with exit code 0 and the result line: PASS — no violations, all registered contrast pairs meet AA, all non-inline targets >= 44px and >= 8px apart. If the sandbox browser or playwright-core changes, re-pin here and re-verify."
 }
