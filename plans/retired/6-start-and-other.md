@@ -26,7 +26,7 @@ Entries gathered on 30 November 2026 from the ledger of 14 November, the old pag
 - The ask it states: doctrine section 11e's second trigger (the sync at every start and every compaction), and lesson 334's sweep of everything that pins a rewritten history
 - Today: in part for the third item, gone for the other two. `plans/native/running.md:35` holds "The hub absent from the container: the session says so in its first reply, and commits and pushes nothing until the owner has answered, because nothing guards a push there." `doctrine-sync.mjs` stands and `doctrine-sync.mjs:5` says "node doctrine-sync.mjs --repo ../myapp          what changed since that repo reconciled"; `REPOS.md:460` still names it as the command to run first. Nothing prints a drift line or a never-reconciled line at a start, and nothing calls the sync.
 - Missing today: the print at a start of what moved in the hub since the repository last read it, the never-reconciled line, and the call of the sync before work
-- Since 12 November: P-248 (`doctrine-sync.mjs` lists changed files under `doctrine/` with the headings of the changed sections, done 14 November 2026, `PROGRAM.md:3266`); none found that asks for the start print back
+- Since 12 November: P-248 (`doctrine-sync.mjs` lists changed files under `doctrine/` with the headings of the changed sections, done 14 November 2026, in `PROGRAM.md`); none found that asks for the start print back
 
 ### R-6-3. The brief names the repository family and prints each repository's state file whole
 
@@ -65,7 +65,7 @@ Entries gathered on 30 November 2026 from the ledger of 14 November, the old pag
 - The ask it states: lesson 385's bound, and the old rule that the lessons are the record a session reads
 - Today: gone as a print. `session-brief.mjs:6` to `:8` prints no lesson line. The text of the bound stands at `doctrine/hub.md:815` to `:817`: "The brief prints the lessons as a count and the folder's path, with the reason on its own line where it cannot read the start's marker." `CLAUDE.md:37` now says of `LESSONS.md` and `lessons/`: "They are active project files: a session searches them before it judges whether work is right".
 - Missing today: any print of the lessons, or of their count, at a start
-- Since 12 November: an item of `PROGRAM.md` at line 6156 reads the brief for a lesson count and finds none; lesson 486 and `plans/native/page.md:17` ask the record to be searched before work is judged
+- Since 12 November: item P-531 of `PROGRAM.md` reads the brief for a lesson count and finds none; lesson 486 and `plans/native/page.md:17` ask the record to be searched before work is judged
 
 ### R-6-6. The brief's how-to-write-back lines and its traverse line
 
@@ -193,7 +193,7 @@ Entries gathered on 30 November 2026 from the ledger of 14 November, the old pag
 - Rules: CONFIG-md-0001#57, CONFIG-md-0151#19
 - Why it was built: lesson 382, Two failed routes were recorded as an impossible end, so a third was never tried and every branch removal fell to the person by hand (recorded 2 October 2026): on 28 July 2026 a push-delete through the relay died on a sideband disconnect and printed "Everything up-to-date" and the connector had no tool to remove a branch, and the record was written about the end rather than the routes. The harness names a `claude/*` branch in every repository, the hub's remote held nineteen branches when first counted and Jefferson-Photography-Studio's twenty-five, twenty of them `claude/*`. The fix has two halves: the guard stops new ones and `.github/workflows/branch-sweep.yml` removes what is there.
 - The ask it states: doctrine section 11, only staging and main reach a remote
-- Today: back. `push-guard.mjs` stands and `.github/workflows/branch-sweep.yml` stands. `CLAUDE.md:20` holds "`push-guard.mjs` lets a push reach only `staging` or `main`, and holds every push of either until a checker that changed nothing has passed that exact commit." `plans/native/page.md:154` holds "Only staging and main reach a remote." Whether main is protected on GitHub is the open item P-11 (`PROGRAM.md:619`) and was not read in this entry.
+- Today: back. `push-guard.mjs` stands and `.github/workflows/branch-sweep.yml` stands. `CLAUDE.md:20` holds "`push-guard.mjs` lets a push reach only `staging` or `main`, and holds every push of either until a checker that changed nothing has passed that exact commit." `plans/native/page.md:154` holds "Only staging and main reach a remote." Whether main is protected on GitHub is the open item P-11 (in `PROGRAM.md`) and was not read in this entry.
 - Missing today: nothing found for the guard; the plan gates the baseline names beside it are retired
 - Since 12 November: P-11 (branch protection), found Q-HUB-20, Q-HUB-535, Q-HUB-558 and Q-HUB-567
 
@@ -221,7 +221,7 @@ Entries gathered on 30 November 2026 from the ledger of 14 November, the old pag
 - The ask it states: the old instruction file's item on the planted session and the narrowed plants, and doctrine section 0g
 - Today: back, in part. `session-guards.test.mjs` stands at 1,450 lines with its cases in `guard-cases/`. `session-guards.test.mjs:6` and `:12` hold the plants switch and "--plants --files=a.mjs,b.mjs | --touched | --dry   narrow or list the plants", `:8` holds the case switch, `:85` holds "const DECOY = `sg-live-${process.pid}`" for the planted session, and `:336` is the case for the narrowed plants. The cases for the retired guards are not in it (a search for the Drive, keep-information, compaction, doctrine-read, pending, reply, fence, report and approved-plan guards in it finds nothing). Whether each case still returns through the helper that names the failed assertion was not looked for.
 - Missing today: the cases and plants of the retired guards, and the full-run-once rule as a rule (it stands at `doctrine/hub.md:748` to `:751`)
-- Since 12 November: P-54, P-105, P-163, P-164 and P-169 (findings against the runner, named in the baseline), P-555 (every root command file held to the suite's file list, 14 November 2026, `PROGRAM.md:6428`)
+- Since 12 November: P-54, P-105, P-163, P-164 and P-169 (findings against the runner, named in the baseline), P-555 (every root command file held to the suite's file list, 14 November 2026, in `PROGRAM.md`)
 
 ### R-6-18. A paragraph a gate enforces whole is replaced by one line
 
@@ -234,7 +234,7 @@ Entries gathered on 30 November 2026 from the ledger of 14 November, the old pag
 - The ask it states: lesson 396's fix, and doctrine section 0e
 - Today: text only. `doctrine/hub.md:725` to `:731` holds the rule, `doctrine/plans.md:768` and `:777` hold it and its check in the old wording, and lines such as `doctrine/plans.md:1058` ("*Enforced whole by:* `stop-guard.mjs`.") stand. A search of the live `.mjs` files for "Enforced whole" finds nothing, so no check fails on a line that names a missing file.
 - Missing today: the check that a replacement line names a file that exists
-- Since 12 November: P-268 (the list of paragraphs of the instruction file a gate enforces whole, `PROGRAM.md:708`)
+- Since 12 November: P-268 (the list of paragraphs of the instruction file a gate enforces whole, in `PROGRAM.md`)
 
 ### R-6-19. The seed's rules for running the suite, the plants and the dry listing
 
@@ -585,4 +585,4 @@ Entries gathered on 30 November 2026 from the ledger of 14 November, the old pag
 - The ask it states: doctrine section 0e rule 4
 - Today: back in part. `plans/seed-template.md:84` and `:87` hold the blocks as written, `program.mjs:9` to `:13` hold the verbs, `.claude/skills/landing/SKILL.md:8` to `:23` hold the landing, and `.branch-guard:3` to `:5` hold the commit hook's checks. `plan-land.mjs` and `plan-seed.mjs` are listed at `archive/RETIRED-FILES.txt:12` and `:13` and are gone.
 - Missing today: the landing command's verbs prove, commit and push, and the seed's print of these blocks
-- Since 12 November: Q-HUB-473; P-555 (`plan-land.mjs` retired and absent, `PROGRAM.md:6428`)
+- Since 12 November: Q-HUB-473; P-555 (`plan-land.mjs` retired and absent, in `PROGRAM.md`)

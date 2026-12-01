@@ -1,0 +1,3 @@
+Q-HUB-648: A page had its readers cite a file by line number and then, in a later step of the same page, changed that file. On 30 November 2026 seven readers cited the ranked list by line number in about thirty places, the landing step added a line of the order and 27 findings to that list, and the checker failed the commit because every cited line stood one lower than its entry said. A line number is the wrong key for a file that every landing adds to.
+
+Fix in: `plans/native/skills/piece-of-work/SKILL.md`, `.claude/skills/piece-of-work/SKILL.md`, `plans/native/roles/checker.md`. Say in the procedure that an item of the list is cited by its key and never by a line, and have the walk name a page whose steps cite by line a file that a later step of the same page changes.

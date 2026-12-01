@@ -26,7 +26,7 @@ This page is made from `PROGRAM.md` by the list's own tool, `node program.mjs st
 - 21. The open and the parked items in no piece, read against what has landed and placed. P-660 open.
 - 22. What the page of 28 November 2026 that put the requirements on the short page found and left. P-670 open.
 - 23. What the pages of 29 and 30 November 2026 found and left. P-671 open, P-672 open, P-673 open, P-674 open.
-- 24. What was retired on 12 November 2026, judged again from the record. P-675 open, P-676 open, P-677 open, P-678 open, P-679 open, P-680 open, P-681 open, P-682 open, P-683 open, P-684 open, P-685 open, P-686 open, P-687 open, P-688 open, P-689 open, P-690 open, P-691 open, P-692 open, P-693 open, P-694 open, P-695 open, P-696 open, P-697 open, P-698 open, P-699 open, P-700 open, P-701 open.
+- 24. What was retired on 12 November 2026, judged again from the record. P-675 open, P-676 open, P-677 open, P-678 open, P-679 open, P-680 open, P-681 open, P-682 open, P-683 open, P-684 open, P-685 open, P-686 open, P-687 open, P-688 open, P-689 open, P-690 open, P-691 open, P-692 open, P-693 open, P-694 open, P-695 open, P-696 open, P-697 open, P-698 open, P-699 open, P-700 open, P-701 open, P-702 open, P-703 open, P-704 open, P-705 open.
 
 ## Landed
 

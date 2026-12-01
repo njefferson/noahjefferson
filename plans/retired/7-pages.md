@@ -115,10 +115,10 @@ The ledger's own check of 14 November compared these rules with the instruction 
 - Hook and function: none named
 - Told item: none
 - Rules: CONFIG-md-0001#1, CONFIG-md-0001#2, CONFIG-md-0001#3, CONFIG-md-0001#4, CONFIG-md-0001#5, CONFIG-md-0001#6, CONFIG-md-0001#7, CONFIG-md-0001#8, CONFIG-md-0001#9, CONFIG-md-0001#10
-- Why it was built: no lesson cited. `PROGRAM.md:160` records the dated reason: step 53 of the redesign plan wrote `CONFIG.md`, "the baseline of hooks, guard files, rules version, pins, Dependabot, permission rules, branch protection and sibling pins, each with the item that may change it", and item P-6, Configuration under management, is the item the page names.
+- Why it was built: no lesson cited. `PROGRAM.md` at P-6 records the dated reason: step 53 of the redesign plan wrote `CONFIG.md`, "the baseline of hooks, guard files, rules version, pins, Dependabot, permission rules, branch protection and sibling pins, each with the item that may change it", and item P-6, Configuration under management, is the item the page names.
 - The ask it states: Item P-6 and, in the plans page, the configuration baseline.
-- Today: gone as a file, back in one paragraph. `CONFIG.md` is absent from the live tree and stands only at `archive/CONFIG.md`. `doctrine/plans.md:844` holds "**The configuration baseline.** `CONFIG.md` lists every configuration item with" and line 846 continues "drift found is a finding that becomes one, and an open dependency update is an". `plans/native/page.md:87` holds "configuration management stands on top of change management, dependency updates are considered". P-6 stands at `PROGRAM.md:156`.
-- Missing today: the file itself and every state it recorded; the six-character pin rule and the method of reading are written nowhere live. `PROGRAM.md:2554` and 2882 record, from 13 and 14 November, that claims resting on `CONFIG.md` were retired because the file is absent.
+- Today: gone as a file, back in one paragraph. `CONFIG.md` is absent from the live tree and stands only at `archive/CONFIG.md`. `doctrine/plans.md:844` holds "**The configuration baseline.** `CONFIG.md` lists every configuration item with" and line 846 continues "drift found is a finding that becomes one, and an open dependency update is an". `plans/native/page.md:87` holds "configuration management stands on top of change management, dependency updates are considered". P-6 stands in `PROGRAM.md`.
+- Missing today: the file itself and every state it recorded; the six-character pin rule and the method of reading are written nowhere live. `PROGRAM.md` at P-179 and P-212 record, from 13 and 14 November, that claims resting on `CONFIG.md` were retired because the file is absent.
 - Since 12 November: P-6, P-179, P-212
 
 ### R-7-10. The three layers of hooks and the project hooks
@@ -156,7 +156,7 @@ The ledger's own check of 14 November compared these rules with the instruction 
 - Rules: CONFIG-md-0001#26, CONFIG-md-0001#27, CONFIG-md-0001#30, CONFIG-md-0001#31
 - Why it was built: no lesson cited; the cited reason is finding Q-HUB-283, recorded in the page as the case that makes synced skill files a named class: the status of 21:32 California on 6 November read a file synced at 17:17 the same day that the baseline did not name.
 - The ask it states: Item P-324 and the baseline's section 1.2a.
-- Today: gone as text. `PROGRAM.md:4038` holds "### P-324. Q-HUB-283: a synced skill reference file is not in the configuration baseline" and `PROGRAM.md:4912` records that step 150 made the file say where such a file stands. No live page holds the class.
+- Today: gone as text. `PROGRAM.md` holds "### P-324. Q-HUB-283: a synced skill reference file is not in the configuration baseline" and, at P-414, records that step 150 made the file say where such a file stands. No live page holds the class.
 - Missing today: the statement that a harness-synced skill file is no hub file, and the reading of a configuration record with source skills.
 - Since 12 November: P-324, Q-HUB-283
 
@@ -169,7 +169,7 @@ The ledger's own check of 14 November compared these rules with the instruction 
 - Rules: CONFIG-md-0001#33, CONFIG-md-0001#35
 - Why it was built: no lesson cited; the section is the 2 November 2026 reading, found by Glob.
 - The ask it states: Items P-6 and P-11.
-- Today: gone as text. `PROGRAM.md:2898` holds "### P-214. Q-HUB-174: the installed pre-commit hook was not compared with the tracked one" and `PROGRAM.md:2902` records that the two were compared and are identical.
+- Today: gone as text. `PROGRAM.md` holds "### P-214. Q-HUB-174: the installed pre-commit hook was not compared with the tracked one" and, under it, records that the two were compared and are identical.
 - Missing today: the section itself.
 - Since 12 November: P-214, Q-HUB-174
 
@@ -182,7 +182,7 @@ The ledger's own check of 14 November compared these rules with the instruction 
 - Rules: CONFIG-md-0001#37, CONFIG-md-0001#38, CONFIG-md-0001#39, CONFIG-md-0001#41
 - Why it was built: no lesson cited; the section cites the audit of 1 November 2026 and the maker's hooks page as read on 2 November 2026.
 - The ask it states: Items P-12, P-13, P-16, P-17, P-18, P-19, P-20 and P-21.
-- Today: in part, as code. `hook-dispatch.mjs:79` holds "const EVENTS = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'Stop', 'PreModelSwitch', 'PostModelSwitch', 'ConfigChange'];" and line 89 sets those events apart from the repositories' hooks. The items stand at `PROGRAM.md:631` (P-12), 645 (P-13), 692 (P-16), 762 (P-17), 772 (P-18), 786 (P-19), 800 (P-20) and 814 (P-21).
+- Today: in part, as code. `hook-dispatch.mjs:79` holds "const EVENTS = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'Stop', 'PreModelSwitch', 'PostModelSwitch', 'ConfigChange'];" and line 89 sets those events apart from the repositories' hooks. The items stand in `PROGRAM.md` as P-12, P-13, P-16, P-17, P-18, P-19, P-20 and P-21.
 - Missing today: the count of 42 messages and the statement that the environment's stop hook is wired outside the repository.
 - Since 12 November: P-12, P-13, P-16, P-17, P-18, P-19, P-20, P-21, P-209
 
@@ -195,7 +195,7 @@ The ledger's own check of 14 November compared these rules with the instruction 
 - Rules: CONFIG-md-0001#42, CONFIG-md-0001#43, CONFIG-md-0001#44, CONFIG-md-0001#48, CONFIG-md-0001#52, CONFIG-md-0001#54, CONFIG-md-0001#61, CONFIG-md-0001#64, CONFIG-md-0001#66
 - Why it was built: no lesson cited; the section carries the counting method so a second reader can reproduce each count, and ties each file to the items that change it (P-8, P-17, finding P-137).
 - The ask it states: Item P-8 and the baseline's section 2.1.
-- Today: gone as text. `PROGRAM.md:2878` holds "### P-212. Q-HUB-172: the refusal-site counts of seven guard files have no method a second reader can reproduce" and `PROGRAM.md:2882` records that six of the seven guard files are in `RETIRED-FILES.txt`. `transcript-tail.mjs` stands live; its header at line 4 holds "A session transcript passed 512 MB in one day, which no gate can read on".
+- Today: gone as text. `PROGRAM.md` holds "### P-212. Q-HUB-172: the refusal-site counts of seven guard files have no method a second reader can reproduce" and, under it, `PROGRAM.md` records that six of the seven guard files are in `RETIRED-FILES.txt`. `transcript-tail.mjs` stands live; its header at line 4 holds "A session transcript passed 512 MB in one day, which no gate can read on".
 - Missing today: the counts, the method and the statement that the readers refuse nothing.
 - Since 12 November: P-212, Q-HUB-172
 
@@ -247,7 +247,7 @@ The ledger's own check of 14 November compared these rules with the instruction 
 - Rules: CONFIG-md-0001#88, CONFIG-md-0001#89, CONFIG-md-0001#90, CONFIG-md-0001#91, CONFIG-md-0001#92, CONFIG-md-0001#93
 - Why it was built: no lesson cited; the section cites Doctrine section 16.1 through the Dependabot file's own header, which says pinning makes actions safe but frozen.
 - The ask it states: Items P-32 and P-34.
-- Today: gone as text. The workflows stand under `.github/workflows/`; their pins and triggers are recorded nowhere else. The items stand at `PROGRAM.md:954` (P-32) and 974 (P-34).
+- Today: gone as text. The workflows stand under `.github/workflows/`; their pins and triggers are recorded nowhere else. The items stand in `PROGRAM.md` as P-32 and P-34.
 - Missing today: the pin and tag record and the trigger list.
 - Since 12 November: P-32, P-34, P-167
 
@@ -260,7 +260,7 @@ The ledger's own check of 14 November compared these rules with the instruction 
 - Rules: CONFIG-md-0001#96, CONFIG-md-0001#97, CONFIG-md-0001#98, CONFIG-md-0001#99, CONFIG-md-0151#1, CONFIG-md-0151#2, CONFIG-md-0151#3
 - Why it was built: no lesson cited; the page's dated reason is the connector listing of 2 November 2026 and the file's own header, which says SHA pins quietly rot without Dependabot.
 - The ask it states: Items P-6 and P-31 to P-34.
-- Today: back as the file, gone as the record. `.github/dependabot.yml:9` holds "  - package-ecosystem: github-actions", line 26 holds "  - package-ecosystem: pip" and line 35 holds "  - package-ecosystem: npm", each with "interval: monthly"; line 14 holds `prefix: "Keep a build tool up to date"` and line 46 holds "      tooling:". `PROGRAM.md:940` holds "## Dependency updates" with P-31 to P-34 below it.
+- Today: back as the file, gone as the record. `.github/dependabot.yml:9` holds "  - package-ecosystem: github-actions", line 26 holds "  - package-ecosystem: pip" and line 35 holds "  - package-ecosystem: npm", each with "interval: monthly"; line 14 holds `prefix: "Keep a build tool up to date"` and line 46 holds "      tooling:". `PROGRAM.md` holds "## Dependency updates" with P-31 to P-34 below it.
 - Missing today: the listing of the open updates with their age, and the statement that no gate refuses an open update.
 - Since 12 November: P-31, P-32, P-33, P-34
 
@@ -273,7 +273,7 @@ The ledger's own check of 14 November compared these rules with the instruction 
 - Rules: CONFIG-md-0151#4, CONFIG-md-0151#5, CONFIG-md-0151#6, CONFIG-md-0151#7, CONFIG-md-0151#8, CONFIG-md-0151#9, CONFIG-md-0151#10, CONFIG-md-0151#11, CONFIG-md-0151#12, CONFIG-md-0151#13, CONFIG-md-0151#14
 - Why it was built: lesson 370, A session launched above the repos runs none of their hooks, and every rule then rests on memory, cited for the classifier's refusal: recorded for 2026-09-28, the session that built the gates wrote the step that switches them on as the owner's step, without once trying the install itself, and when it tried, the harness refused it as self-modification; the second session of the day installed the dispatcher from a clone inside its first approved plan and the install was not refused when a plan the owner approved named it. The lesson does not itself speak of the permission list; the baseline cites it for the classifier's refusal of a session's edit of its own permissions.
 - The ask it states: Item P-13, Permission rules per repository.
-- Today: gone as text, and the list itself stands. `.claude/settings.json` holds 34 allow entries on lines 4 to 37 now, and line 4 holds `"Artifact",`, line 16 holds `"Bash(npm --prefix /home/user/Jefferson-Photography-Studio run build:*)",` and line 18 holds `"Bash(node /home/user/Jefferson-Photography-Studio/tools/:*)",`, the three the baseline named as defects. P-13 stands at `PROGRAM.md:645` and P-213 at `PROGRAM.md:2888`, "the hub's allow list holds the bare tool name Artifact".
+- Today: gone as text, and the list itself stands. `.claude/settings.json` holds 34 allow entries on lines 4 to 37 now, and line 4 holds `"Artifact",`, line 16 holds `"Bash(npm --prefix /home/user/Jefferson-Photography-Studio run build:*)",` and line 18 holds `"Bash(node /home/user/Jefferson-Photography-Studio/tools/:*)",`, the three the baseline named as defects. P-13 and P-213 stand in `PROGRAM.md`, P-213 as "the hub's allow list holds the bare tool name Artifact".
 - Missing today: the baseline's account of the list and of the classifier's refusal.
 - Since 12 November: P-13, P-211, P-213
 
@@ -286,7 +286,7 @@ The ledger's own check of 14 November compared these rules with the instruction 
 - Rules: CONFIG-md-0151#15, CONFIG-md-0151#16, CONFIG-md-0151#17, CONFIG-md-0151#18, CONFIG-md-0151#20, CONFIG-md-0151#21
 - Why it was built: no lesson cited; the section is the connector's branch listing of 2 November 2026 and names items P-11 and P-168.
 - The ask it states: Items P-11 and P-168.
-- Today: gone as text. P-11 stands at `PROGRAM.md:619` and P-168 at `PROGRAM.md:2440`, "the session branch for the algebra trainer is left on the hub's remote". The branch state of a later date is recorded in the lesson 382 passage that counts five branches on 2026-10-02.
+- Today: gone as text. P-11 and P-168 stand in `PROGRAM.md`, P-168 as "the session branch for the algebra trainer is left on the hub's remote". The branch state of a later date is recorded in the lesson 382 passage that counts five branches on 2026-10-02.
 - Missing today: the branch table of 2 November, and the open question of setting protection from a tablet.
 - Since 12 November: P-11, P-168
 
@@ -299,7 +299,7 @@ The ledger's own check of 14 November compared these rules with the instruction 
 - Rules: CONFIG-md-0151#22, CONFIG-md-0151#23, CONFIG-md-0151#24, CONFIG-md-0151#25, CONFIG-md-0151#26, CONFIG-md-0151#27, CONFIG-md-0151#28, CONFIG-md-0151#29, CONFIG-md-0151#30, CONFIG-md-0151#31, CONFIG-md-0151#32, CONFIG-md-0151#33, CONFIG-md-0151#35, CONFIG-md-0151#36, CONFIG-md-0151#38, CONFIG-md-0151#39, CONFIG-md-0151#40
 - Why it was built: no lesson cited; the section carries items P-35 to P-43 and the dates of `REPOS.md`.
 - The ask it states: Items P-35 to P-43.
-- Today: in part. `REPOS.md` stands at the root and states the wiring per repository. `PROGRAM.md:2908` holds "### P-215. Q-HUB-175: no sibling workflow was read, so the baseline records wiring and dates and not pins". `PROGRAM.md:2432` holds "### P-167. Q-HUB-117: the hub's pin check and local gate runner are wired into no workflow, and siblings still carry their own pin check".
+- Today: in part. `REPOS.md` stands at the root and states the wiring per repository. `PROGRAM.md` holds "### P-215. Q-HUB-175: no sibling workflow was read, so the baseline records wiring and dates and not pins". `PROGRAM.md` holds "### P-167. Q-HUB-117: the hub's pin check and local gate runner are wired into no workflow, and siblings still carry their own pin check".
 - Missing today: the per-repository pin and caller state and the consequence stated for an unreached pin.
 - Since 12 November: P-35 to P-43, P-167, P-215
 

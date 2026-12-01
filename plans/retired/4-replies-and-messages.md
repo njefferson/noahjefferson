@@ -52,7 +52,7 @@ Entries gathered on 30 November 2026 from the ledger of 14 November, the old pag
 - The ask it states: Doctrine section 11b, "Push work DOWN a tier"
 - Today: in part. `plans/native/running.md:77` holds "A session cannot change its own model, and says plainly when the work in front of it does not need the top tier." and `doctrine/never.md:385` still holds the text of the old rule ("approval marker is in force, the stop guard refuses the first reply after the"). The code at `stop-guard.mjs:9` to `:13` has no tier test, and a search of the live `.mjs` files for "names the tier" finds nothing.
 - Missing today: the first-line statement of tier and need, once per change, and the status print's naming of the serving model; no first-line rule
-- Since 12 November: PROGRAM.md line 782 names "the tier gate, in hook-dispatch.mjs and the tier line of stop-guard.mjs" as the gate whose job an open item does; the item's own words were not opened for this entry beyond that line
+- Since 12 November: PROGRAM.md item P-18 names "the tier gate, in hook-dispatch.mjs and the tier line of stop-guard.mjs" as the gate whose job an open item does; the item's own words were not opened for this entry beyond that line
 
 ### R-4-5. A stop is refused while a background command or workflow the session started is still running, and a running agent does not hold the turn
 
@@ -65,7 +65,7 @@ Entries gathered on 30 November 2026 from the ledger of 14 November, the old pag
 - The ask it states: Doctrine section 0e rule 2 and rule 3 (work running in the background is the work; a running agent does not hold the turn)
 - Today: in part, as text. `doctrine/hub.md:387` holds "session started is still running, it does not end its turn (`stop-guard.mjs`" and `doctrine/plans.md:221` the old rule's heading words. `stop-guard.mjs:92` returns at once for an agent and the code reads no task list. `CLAUDE.md:25` lists what the guard refuses today and background work is not in it.
 - Missing today: the refusal of a stop while a started task runs, the `background_tasks` read, the not-found and restart exits, and the plant that measured the harness's cap
-- Since 12 November: P-19 and P-20 (named by CONFIG.md); Q-HUB-255 (the list held the stop on a shell an agent started, which kept the main thread in three waits on 5 November); PROGRAM.md line 796 names "the stop guard's hold for running background work, which reads running tasks through report.mjs" as the gate whose job an open item does and line 806 the cap of eight consecutive continuations; lesson 381's amendment of 5 November states the cap; none found that asks for the hold back as a plan of its own
+- Since 12 November: P-19 and P-20 (named by CONFIG.md); Q-HUB-255 (the list held the stop on a shell an agent started, which kept the main thread in three waits on 5 November); PROGRAM.md item P-19 names "the stop guard's hold for running background work, which reads running tasks through report.mjs" as the gate whose job an open item does and item P-20 the cap of eight consecutive continuations; lesson 381's amendment of 5 November states the cap; none found that asks for the hold back as a plan of its own
 
 ### R-4-6. A wait between statuses ends when an owner message is written
 
@@ -234,7 +234,7 @@ Entries gathered on 30 November 2026 from the ledger of 14 November, the old pag
 - The ask it states: Doctrine section 0e rule 2
 - Today: in part, as text. `doctrine/hub.md:526` holds "REFUSED.** With an approved plan in force, `stop-guard.mjs` refuses a stop" and `:542` the pointer's line. `plans/native/skills/piece-of-work/SKILL.md:9` ("After approval the work runs to its end without further asking.") says it in words, and the run script carries the steps. The stop guard has no plan reader and no pointer.
 - Missing today: the refusal of a turn that ends with steps left, the pointer's `next: step N`, and the exceptions that let the stop through
-- Since 12 November: Q-HUB-478 (the guard called the pointer with no set of running steps; filed 10 November); PROGRAM.md line 120 (step 55 made EJECT a hand-back word and let the stop guard accept the declaration) and line 140 (one phase predicate for the dispatcher and the stop guard); none found that asks for the refusal back after the run script
+- Since 12 November: Q-HUB-478 (the guard called the pointer with no set of running steps; filed 10 November); PROGRAM.md item P-2 (step 55 made EJECT a hand-back word and let the stop guard accept the declaration) and item P-4 (one phase predicate for the dispatcher and the stop guard); none found that asks for the refusal back after the run script
 
 ### R-4-19. A turn that ends with Found lines not written into the queue is refused
 
@@ -260,7 +260,7 @@ Entries gathered on 30 November 2026 from the ledger of 14 November, the old pag
 - The ask it states: the plan of 4 and 5 November 2026 (P-19, P-20), as lesson 381 names them
 - Today: back. `stop-guard.mjs:16` to `:18` and `:114` to `:116` hold "Every fault of one reply is listed in one refusal" and "after two refusals in one chain of stops ... it passes with one line saying so", with a line opening "STOP PASSED: this chain of stops has already had". The old lines about the unchanged repeat and the cap's number differ.
 - Missing today: the refusal of an unchanged repeat and the cap's number in the passing line
-- Since 12 November: Q-HUB-338 (every fault listed in one refusal; the live guard does it); Q-HUB-391; PROGRAM.md line 806 (the cap measured once in this container)
+- Since 12 November: Q-HUB-338 (every fault listed in one refusal; the live guard does it); Q-HUB-391; PROGRAM.md item P-20 (the cap measured once in this container)
 
 ### R-4-21. A latched session may stop, and outside a plan the stop guard's refusals run on prose only under an approved plan
 
@@ -338,7 +338,7 @@ Entries gathered on 30 November 2026 from the ledger of 14 November, the old pag
 - The ask it states: Doctrine section 0e rule 3
 - Today: in part, in code lifted from the guard. `hook-dispatch.mjs:458` to `:466` holds the count of the queue ("lifted from the retired pending guard's count of the queue") and `hook-dispatch.mjs:351` the refusal line "MESSAGE WAITING: ... in the queue and not yet delivered to the session"; `plans/native/running.md:45` says the hold prints the waiting message and what lifts it. `doctrine/hub.md:401` holds the old text and `doctrine/plans.md:308` to `:312` the lost-message rule. `pending-guard.mjs` is not in the tree.
 - Missing today: the release of the hold once a later message has arrived as a prompt, and the print once at the top of that prompt's turn; the dispatcher's lines read were not compared case by case
-- Since 12 November: PROGRAM.md lines 1230 and 1232 (the pending-message guard was searched for and not found on 13 November and read on 14 November: the page and the dispatcher's word hold are back, `pending-guard.mjs` and its test of a queued message are not); Q-HUB-491 (the line printed at each prompt read an agent's hand-back as a stop); Q-HUB-584
+- Since 12 November: PROGRAM.md item P-59 (the pending-message guard was searched for and not found on 13 November and read on 14 November: the page and the dispatcher's word hold are back, `pending-guard.mjs` and its test of a queued message are not); Q-HUB-491 (the line printed at each prompt read an agent's hand-back as a stop); Q-HUB-584
 
 ### R-4-27. A subagent stops when a message that opens with the word STOP is pending
 
