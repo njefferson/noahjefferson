@@ -7867,7 +7867,9 @@ Depends: none.
 
 ### P-713. Q-HUB-659: Nine things the stop guard refused in a final reply are refused by nothing, and the button does not wait for a brief
 
-Repository: hub. Goal: 6. State: open. Plan: none.
+Repository: hub. Goal: 6. State: done. Plan: none.
+
+Done: The stop guard refuses nine more things in a final reply, each with a case each way and a planted failure, with a denial of a wait not read as a wait and a chain of stops still refused twice at most, and the button waits for a final reply written after the page's last write and before the go-word.
 
 Acceptance: Each of the nine has a case each way and a planted failure; a sentence that denies a wait is not refused as one that asserts it; the guard still cannot loop; and a page put to the button with no final reply between its last write and the go-word is refused.
 

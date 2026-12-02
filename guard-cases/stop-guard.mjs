@@ -33,6 +33,14 @@ const wakeOf = (id, tool = 'mcp__planted__send_later') => [say('Setting the wake
 const noticeOf = (id) => ({ type: 'user', message: { role: 'user', content: `<task-notification>\n<task-id>${id}</task-id>\n<status>completed</status>\n</task-notification>` } });
 // The entry a start of the session leaves in the record, by its source.
 const startOf = (source) => ({ type: 'attachment', attachment: { type: 'hook_success', hookEvent: 'SessionStart', hookName: `SessionStart:${source}` } });
+// A compaction as the record shows it: the boundary entry with its time, then the summary entry (2026-10-20 14:07 California time).
+const boundary = { type: 'system', subtype: 'compact_boundary', timestamp: '2026-10-20T21:07:00Z' };
+const compactSummary = { type: 'user', isCompactSummary: true, timestamp: '2026-10-20T21:07:01Z', message: { role: 'user', content: 'This session is being continued from a previous conversation. Summary: planted.' } };
+// A read of a tool as the record shows it: the call of Bash, then its result, which is an error where the fourth value says so.
+const readOf = (id, text, isError = false, command = 'git log') => [
+  say('Reading.', [{ type: 'tool_use', id, name: 'Bash', input: { command } }]),
+  { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: text, ...(isError ? { is_error: true } : {}) }] } },
+];
 // A reply written by a model id, carried on the entry as given.
 const replyBy = (h, dir, model, text) => run(h, dir, [ask, { type: 'assistant', message: { role: 'assistant', model, content: [{ type: 'text', text }] } }]);
 
@@ -417,9 +425,255 @@ export const cases = [
       ]);
     },
   },
+  {
+    name: 'last catch a: the first reply after a compaction is refused for a first line that does not say so and when, with the line to use in California time, and passes with the line, with no compaction, and once the compaction was said',
+    guards: ['last_catch_compaction', 'last_catch_refused_reply'],
+    run(m, dir, h) {
+      const plain = 'The list was changed.\n\nState: finished';
+      const said = `Compacted at 14:07 California time. The list was changed.\n\n${STATE}`;
+      const bare = run(h, dir, [ask, say('An earlier reply.\n\nState: finished'), boundary, compactSummary, ask, say(plain)]);
+      const withLine = run(h, dir, [ask, say('An earlier reply.\n\nState: finished'), boundary, compactSummary, ask, say(said)]);
+      const none = run(h, dir, [ask, say('An earlier reply.\n\nState: finished'), ask, say(plain)]);
+      const noReplyBefore = run(h, dir, [ask, boundary, compactSummary, say(plain)]);
+      const sayThenPlain = run(h, dir, [ask, boundary, compactSummary, say(said), ask, say(plain)]);
+      const followUpBare = run(h, dir, [ask, boundary, compactSummary, say(plain), feedback, ours, say(plain)], { stop_hook_active: true });
+      const followUpLine = run(h, dir, [ask, boundary, compactSummary, say(plain), feedback, ours, say(said)], { stop_hook_active: true });
+      return h.assertAll([
+        ['a reply with no line after a compaction is refused with the line to use', refused(bare, /^- its first line does not say that the session was compacted and when\./m) && /Compacted at 14:07 California time\./.test(bare.stderr), bare.status + bare.stderr],
+        ['it is the only fault', /^STOP REFUSED: this reply has 1 fault\./.test(bare.stderr), bare.stderr],
+        ['a first line with a word opening compact and a time passes', withLine.status === 0, withLine.status + withLine.stderr],
+        ['no compaction in the record passes', none.status === 0, none.status + none.stderr],
+        ['a compaction with no reply before it is judged from the start of the record', refused(noReplyBefore, /did not say|does not say that the session was compacted/), noReplyBefore.status + noReplyBefore.stderr],
+        ['once the compaction was said the next reply is not asked again', sayThenPlain.status === 0, sayThenPlain.status + sayThenPlain.stderr],
+        ['the follow-up of a refusal that does not carry the line is refused again', refused(followUpBare, /does not say that the session was compacted/), followUpBare.status + followUpBare.stderr],
+        ['the follow-up that carries the line passes', followUpLine.status === 0, followUpLine.status + followUpLine.stderr],
+      ]);
+    },
+  },
+  {
+    name: 'last catch a: a statement of state with no tool result in the turn is refused naming the sentence, and a read in the turn, a question, a condition, and I think with the check offered pass',
+    guards: ['last_catch_claim', 'last_catch_read', 'last_catch_think', 'last_catch_error_read'],
+    run(m, dir, h) {
+      const claim = 'The planted agent has finished.';
+      const bad = reply(h, dir, `${claim}\n\n${STATE}`);
+      const afterRead = run(h, dir, [ask, ...readOf('read-one', 'planted output'), say(`${claim}\n\n${STATE}`)]);
+      const errorOnly = run(h, dir, [ask, ...readOf('read-two', 'fatal: planted failure', true), say(`${claim}\n\n${STATE}`)]);
+      const lastTurn = run(h, dir, [ask, ...readOf('read-three', 'planted output'), ask, say(`${claim}\n\n${STATE}`)]);
+      const think = reply(h, dir, `I think the planted agent has finished. Shall I read its record to check?\n\n${STATE}`);
+      const thinkAlone = reply(h, dir, `I think the planted agent has finished.\n\n${STATE}`);
+      const question = reply(h, dir, `Has the planted workflow finished? Its log is the place to look.\n\n${STATE}`);
+      const condition = reply(h, dir, `Once the push lands, the deploy follows it.\n\n${STATE}`);
+      const fenced = reply(h, dir, `The list was changed.\n\n\`\`\`\n${claim}\n\`\`\`\n\n${STATE}`);
+      const check = reply(h, dir, `The check is green.\n\n${STATE}`);
+      return h.assertAll([
+        ['a remembered state is refused and the sentence is named', refused(bad, /^- it says what state something is in, and no tool result came back this turn: "The planted agent has finished\."/m), bad.status + bad.stderr],
+        ['it is the only fault', /^STOP REFUSED: this reply has 1 fault\./.test(bad.stderr), bad.stderr],
+        ['a result of a tool in the turn lets it pass', afterRead.status === 0, afterRead.status + afterRead.stderr],
+        ['a result that is an error read nothing, so it is refused', refused(errorOnly, /no tool result came back/), errorOnly.status + errorOnly.stderr],
+        ['a read in an earlier turn does not count', refused(lastTurn, /no tool result came back/), lastTurn.status + lastTurn.stderr],
+        ['I think with an offer to run the check passes', think.status === 0, think.status + think.stderr],
+        ['I think with no offer is refused', refused(thinkAlone, /no tool result came back/), thinkAlone.status + thinkAlone.stderr],
+        ['a question passes', question.status === 0, question.status + question.stderr],
+        ['a condition passes', condition.status === 0, condition.status + condition.stderr],
+        ['the same words inside a fenced block pass', fenced.status === 0, fenced.status + fenced.stderr],
+        ['a check said to be green is a statement of state', refused(check, /no tool result came back/), check.status + check.stderr],
+      ]);
+    },
+  },
+  {
+    name: 'last catch a: a time of day with no read of the clock in the turn is refused, and a call of date, a tool result that holds the same time, and the compaction line pass',
+    guards: ['last_catch_clock', 'last_catch_clock_read', 'last_catch_compaction'],
+    run(m, dir, h) {
+      const text = `The page was drawn at 10:42.\n\n${STATE}`;
+      const bad = reply(h, dir, text);
+      const dated = run(h, dir, [ask, ...readOf('date-one', 'Wed Oct 21 10:42:11 PDT 2026', false, 'date'), say(text)]);
+      const heldInResult = run(h, dir, [ask, ...readOf('read-one', 'built at 10:42 by the planted run'), say(text)]);
+      const otherTime = run(h, dir, [ask, ...readOf('read-two', 'built at 09:15 by the planted run'), say(text)]);
+      const failedDate = run(h, dir, [ask, ...readOf('date-two', 'date: planted failure', true, 'date'), say(text)]);
+      const notDate = run(h, dir, [ask, ...readOf('read-three', 'planted output', false, 'git log --date=short'), say(text)]);
+      const line = run(h, dir, [ask, say('An earlier reply.\n\nState: finished'), boundary, compactSummary, ask, say(`Compacted at 14:07 California time. The list was changed.\n\n${STATE}`)]);
+      const noTime = reply(h, dir, `The list was changed in 3 steps, ratio 25:61.\n\n${STATE}`);
+      return h.assertAll([
+        ['a time with no read of the clock is refused with the time named', refused(bad, /^- it gives a time of day \(10:42\) with no read of the clock this turn\./m), bad.status + bad.stderr],
+        ['it is the only fault', /^STOP REFUSED: this reply has 1 fault\./.test(bad.stderr), bad.stderr],
+        ['a call of date in the turn lets it pass', dated.status === 0, dated.status + dated.stderr],
+        ['a result of a tool in the turn that holds the same time lets it pass', heldInResult.status === 0, heldInResult.status + heldInResult.stderr],
+        ['a result that holds another time is refused', refused(otherTime, /time of day \(10:42\)/), otherTime.status + otherTime.stderr],
+        ['a call of date whose result was an error read nothing', refused(failedDate, /time of day/), failedDate.status + failedDate.stderr],
+        ['a command that only names a date option is no read of the clock', refused(notDate, /time of day/), notDate.status + notDate.stderr],
+        ['the compaction line is no time to be read', line.status === 0, line.status + line.stderr],
+        ['digits that are no time of day pass', noTime.status === 0, noTime.status + noTime.stderr],
+      ]);
+    },
+  },
+  {
+    name: 'last catch a: a reply that hands its reader a step or a setting is refused, and a paragraph in the form of a need, and a report that only names a setting, pass',
+    guards: ['last_catch_handed', 'last_catch_need'],
+    run(m, dir, h) {
+      const bad = reply(h, dir, `Open the settings page and paste the key.\n\n${STATE}`);
+      const script = reply(h, dir, `Please edit the setup script.\n\n${STATE}`);
+      const need = reply(h, dir, `The planted key needs the reader: open the settings page and paste it.\n\n${STATE}`);
+      const mention = reply(h, dir, `The settings page was rebuilt in the earlier round.\n\n${STATE}`);
+      const second = reply(h, dir, `The list was changed.\n\nOpen the settings page and paste the key.\n\nThe key needs the reader.\n\n${STATE}`);
+      return h.assertAll([
+        ['a step handed over is refused and the phrase is named', refused(bad, /^- it hands its reader a step or sends its reader to a setting \("settings page"\)\./m), bad.status + bad.stderr],
+        ['it is the only fault', /^STOP REFUSED: this reply has 1 fault\./.test(bad.stderr), bad.stderr],
+        ['a setup script to edit is refused', refused(script, /hands its reader a step/), script.status + script.stderr],
+        ['a paragraph with a word of need passes', need.status === 0, need.status + need.stderr],
+        ['a report that only names a setting passes', mention.status === 0, mention.status + mention.stderr],
+        ['a need in another paragraph does not excuse the step in this one', refused(second, /hands its reader a step/), second.status + second.stderr],
+      ]);
+    },
+  },
+  {
+    name: 'last catch a: a reply that says the work waits on its reader, that its reader owes something, or that nothing is open while paused is refused, and a denied wait, a nothing owed and a pause named pass',
+    guards: ['last_catch_owing', 'last_catch_denial', 'last_catch_pause_named'],
+    run(m, dir, h) {
+      const waits = reply(h, dir, `The planted work is waiting on you.\n\n${STATE}`);
+      const owes = reply(h, dir, `You owe the planted answer.\n\n${STATE}`);
+      const reason = reply(h, dir, `The run stopped because you did not answer.\n\n${STATE}`);
+      const denied = reply(h, dir, `Nothing is waiting on you.\n\n${STATE}`);
+      const noWork = reply(h, dir, `No work is waiting on you.\n\n${STATE}`);
+      const never = reply(h, dir, `The work is never waiting on you.\n\n${STATE}`);
+      const owesNothing = reply(h, dir, `You owe nothing here.\n\n${STATE}`);
+      const named = reply(h, dir, 'The planted work is waiting on you.\n\nState: paused on the planted key');
+      const emptyPause = reply(h, dir, 'The list was changed.\n\nOpen for you: nothing.\n\nState: paused on the planted key');
+      const pendingNothing = reply(h, dir, 'The list was changed.\n\nState: paused, pending nothing');
+      const plain = reply(h, dir, 'The list was changed.\n\nState: paused on the planted key');
+      return h.assertAll([
+        ['a work said to wait on its reader is refused', refused(waits, /^- it says the work waits on its reader or that its reader owes something \("waiting on you"\)\./m), waits.status + waits.stderr],
+        ['it is the only fault', /^STOP REFUSED: this reply has 1 fault\./.test(waits.stderr), waits.stderr],
+        ['an owed answer is refused', refused(owes, /its reader owes something/), owes.status + owes.stderr],
+        ['a stop said to be because of the reader is refused', refused(reason, /its reader owes something/), reason.status + reason.stderr],
+        ['nothing is waiting passes', denied.status === 0, denied.status + denied.stderr],
+        ['no work is waiting passes', noWork.status === 0, noWork.status + noWork.stderr],
+        ['never waiting passes', never.status === 0, never.status + never.stderr],
+        ['you owe nothing passes', owesNothing.status === 0, owesNothing.status + owesNothing.stderr],
+        ['a state line that names what the pause is on lifts the wording of a wait', named.status === 0, named.status + named.stderr],
+        ['an open line that says nothing while paused is refused', refused(emptyPause, /^- it says nothing is open while its state line says paused\./m), emptyPause.status + emptyPause.stderr],
+        ['a paused state pending nothing is refused', refused(pendingNothing, /nothing is open while its state line says paused/), pendingNothing.status + pendingNothing.stderr],
+        ['a pause that names what it is on passes', plain.status === 0, plain.status + plain.stderr],
+      ]);
+    },
+  },
+  {
+    name: 'last catch b: a reply that asks its reader for the next work is refused with the phrase named, and a reply that names the next piece itself, or holds the words inside a fenced block, passes',
+    guards: ['last_catch_next'],
+    run(m, dir, h) {
+      const asksThing = reply(h, dir, `Send the next thing you want built and I will plan it.\n\n${STATE}`);
+      const asksWhat = reply(h, dir, `What should I build next?\n\n${STATE}`);
+      const named = reply(h, dir, `The ranked list names the next piece, and its first item is the integration.\n\n${STATE}`);
+      const fenced = reply(h, dir, `The refusal said:\n\n\`\`\`\nSend the next thing you want built.\n\`\`\`\n\n${STATE}`);
+      return h.assertAll([
+        ['a request for the next thing is refused and the phrase is named', refused(asksThing, /^- it asks its reader what to work on next \("Send the next thing"\)\./m), asksThing.status + asksThing.stderr],
+        ['it is the only fault', /^STOP REFUSED: this reply has 1 fault\./.test(asksThing.stderr), asksThing.stderr],
+        ['a question of what to build next is refused', refused(asksWhat, /what to work on next/), asksWhat.status + asksWhat.stderr],
+        ['a reply that names the next piece passes', named.status === 0, named.status + named.stderr],
+        ['the same words inside a fenced block pass', fenced.status === 0, fenced.status + fenced.stderr],
+      ]);
+    },
+  },
+  {
+    name: 'last catch b: four bold lead-ins in a row, or three bold headers, are refused, and three lead-ins, plain prose and the same shapes inside a fenced block pass',
+    guards: ['last_catch_bold_run', 'last_catch_bold_headers'],
+    run(m, dir, h) {
+      const lead = ['**One.** a first claim about the fence.', '**Two.** a second claim about the guard.', '**Three.** a third claim about the suite.', '**Four.** a fourth claim about the plants.'];
+      const head = ['**One**\nA first claim about the fence.', '**Two**\nA second claim about the guard.', '**Three**\nA third claim about the suite.'];
+      const four = reply(h, dir, `${lead.join('\n\n')}\n\n${STATE}`);
+      const three = reply(h, dir, `${lead.slice(0, 3).join('\n\n')}\n\n${STATE}`);
+      const broken = reply(h, dir, `${lead[0]}\n\n${lead[1]}\n\nA plain paragraph between them.\n\n${lead[2]}\n\n${lead[3]}\n\n${STATE}`);
+      const headers = reply(h, dir, `${head.join('\n\n')}\n\n${STATE}`);
+      const twoHeaders = reply(h, dir, `${head.slice(0, 2).join('\n\n')}\n\n${STATE}`);
+      const plain = reply(h, dir, `The fence gained a check, and the guard gained a test.\n\n${STATE}`);
+      const fenced = reply(h, dir, `The sample:\n\n\`\`\`\n${lead.join('\n\n')}\n\`\`\`\n\n${STATE}`);
+      return h.assertAll([
+        ['four lead-ins in a row are refused with the count', refused(four, /^- it opens 4 paragraphs in a row with a bold lead-in\./m), four.status + four.stderr],
+        ['it is the only fault', /^STOP REFUSED: this reply has 1 fault\./.test(four.stderr), four.stderr],
+        ['three lead-ins pass', three.status === 0, three.status + three.stderr],
+        ['a plain paragraph between breaks the run and the reply passes', broken.status === 0, broken.status + broken.stderr],
+        ['three bold headers are refused with the count', refused(headers, /^- it is sectioned under 3 bold headers\./m), headers.status + headers.stderr],
+        ['two bold headers pass', twoHeaders.status === 0, twoHeaders.status + twoHeaders.stderr],
+        ['plain prose passes', plain.status === 0, plain.status + plain.stderr],
+        ['the same shapes inside a fenced block pass', fenced.status === 0, fenced.status + fenced.stderr],
+      ]);
+    },
+  },
+  {
+    name: 'last catch b: three hostnames on one prose line, or two on one line inside a fenced block, are refused, and one host to a line in one fenced block, two on a prose line and three file names pass',
+    guards: ['last_catch_host', 'last_catch_host_fence'],
+    run(m, dir, h) {
+      const prose = reply(h, dir, `The three hosts are alpha.example.com, beta.example.org and gamma.example.net today.\n\n${STATE}`);
+      const fencedTwo = reply(h, dir, `The pair:\n\n\`\`\`\nalpha.example.com beta.example.org\n\`\`\`\n\n${STATE}`);
+      const fencedOne = reply(h, dir, `The three hosts, one to a line.\n\n\`\`\`\nalpha.example.com\nbeta.example.org\ngamma.example.net\n\`\`\`\n\n${STATE}`);
+      const proseTwo = reply(h, dir, `The pair are alpha.example.com and beta.example.org today.\n\n${STATE}`);
+      const files = reply(h, dir, `The edits touch stop-guard.mjs, reply-guard.mjs and report.mjs in the repository.\n\n${STATE}`);
+      return h.assertAll([
+        ['three hostnames in prose are refused with the count', refused(prose, /^- it puts 3 hostnames on one line of prose \(/m), prose.status + prose.stderr],
+        ['it is the only fault', /^STOP REFUSED: this reply has 1 fault\./.test(prose.stderr), prose.stderr],
+        ['two hostnames on a line inside a fenced block are refused', refused(fencedTwo, /^- it puts 2 hostnames on one line inside a fenced block \(/m), fencedTwo.status + fencedTwo.stderr],
+        ['the refusal says one host to a line in one fenced block lifts it', /one host to a line in one fenced block/.test(prose.stderr), prose.stderr],
+        ['one host to a line in one fenced block passes', fencedOne.status === 0, fencedOne.status + fencedOne.stderr],
+        ['two hostnames on a prose line pass', proseTwo.status === 0, proseTwo.status + proseTwo.stderr],
+        ['three file names pass', files.status === 0, files.status + files.stderr],
+      ]);
+    },
+  },
+  {
+    name: 'last catch b: a recommended option that sits under other text, in a nested list or in a second list is refused, and a choice that opens the reply, a list with no marker and a reply with no choice pass',
+    guards: ['last_catch_choice', 'last_catch_choice_once'],
+    run(m, dir, h) {
+      const choice = '1. (Recommended) Land the gates as they are built.\n2. Hold them for a second review.';
+      const report = 'The first line says the list was changed.\nThe second line says the notes were changed.\nThe third line says the page was changed.';
+      const state = 'State: paused on the answer to the choice above';
+      const opens = reply(h, dir, `Open for you, one choice:\n${choice}\n\n${report}\n\n${state}`);
+      const under = reply(h, dir, `${report}\n\nOpen for you:\n${choice}\n\n${state}`);
+      const nested = reply(h, dir, `${report}\n\n1. Which comes first?\n   - Land now (recommended).\n   - Review first.\n\n${state}`);
+      const twice = reply(h, dir, `Open for you:\n${choice}\n\n${report}\n\nThe same choice again:\n${choice}\n\n${state}`);
+      const plainList = reply(h, dir, `${report}\n\nWhat changed:\n1. The list gained a line.\n2. The notes gained a line.\n\n${state}`);
+      const none = reply(h, dir, `${report}\n\n${state}`);
+      return h.assertAll([
+        ['a choice that opens the reply passes', opens.status === 0, opens.status + opens.stderr],
+        ['a choice under the report is refused with the option named', refused(under, /^- its choice is not the first thing in the reply \("1\. \(Recommended\) Land the gates/m), under.status + under.stderr],
+        ['it is the only fault', /^STOP REFUSED: this reply has 1 fault\./.test(under.stderr), under.stderr],
+        ['the refusal says putting the choice first lifts it', /Putting the choice first lifts this/.test(under.stderr), under.stderr],
+        ['a marked option in a nested list below the report is refused', refused(nested, /choice is not the first thing/), nested.status + nested.stderr],
+        ['a second marked list is refused', refused(twice, /choice is not the first thing/), twice.status + twice.stderr],
+        ['a numbered list with no marker passes', plainList.status === 0, plainList.status + plainList.stderr],
+        ['a reply with no choice passes', none.status === 0, none.status + none.stderr],
+      ]);
+    },
+  },
 ];
 
+const lastCatchPlants = {
+  last_catch_compaction: ['if (!said) faults.push(`its first line does not say that the session was compacted', 'if (false) faults.push(`its first line does not say that the session was compacted', 'stop-guard.mjs'],
+  last_catch_refused_reply: ['if (isFinalReply(entries[i]) && !refusedAfter(i)) { from = i; break; }', 'if (isFinalReply(entries[i])) { from = i; break; }', 'stop-guard.mjs'],
+  last_catch_claim: ['if (claimed) faults.push(`it says what state something is in', 'if (false) faults.push(`it says what state something is in', 'stop-guard.mjs'],
+  last_catch_read: ['if (!inTurn.results.length) {', 'if (true) {', 'stop-guard.mjs'],
+  last_catch_think: ['CLAIM.test(s) && !(THINK.test(s) && asksCheck));', 'CLAIM.test(s));', 'stop-guard.mjs'],
+  last_catch_error_read: ["if (b?.type !== 'tool_result' || b.is_error) continue;\n      const text = resultText(b);", "if (b?.type !== 'tool_result') continue;\n      const text = resultText(b);", 'stop-guard.mjs'],
+  last_catch_clock: ['if (unread) faults.push(`it gives a time of day', 'if (false) faults.push(`it gives a time of day', 'stop-guard.mjs'],
+  last_catch_clock_read: ['if (times.length && !inTurn.clockRead) {', 'if (times.length) {', 'stop-guard.mjs'],
+  last_catch_handed: ['if (handedPhrase) faults.push(`it hands its reader', 'if (false) faults.push(`it hands its reader', 'stop-guard.mjs'],
+  last_catch_need: ['if (NEEDS_WORD.test(para)) continue;\n', '', 'stop-guard.mjs'],
+  last_catch_owing: ['if (owedBy || emptyPause) faults.push(`', 'if (false) faults.push(`', 'stop-guard.mjs'],
+  last_catch_denial: ['if (m && !DENIAL.test(s.slice(0, m.index))) return m[0];', 'if (m) return m[0];', 'stop-guard.mjs'],
+  last_catch_pause_named: ['const owedBy = pauseNamed ? null : ', 'const owedBy = ', 'stop-guard.mjs'],
+};
+
+const lastCatchBPlants = {
+  last_catch_next: ['if (nextAsked) faults.push(`it asks its reader', 'if (false) faults.push(`it asks its reader', 'stop-guard.mjs'],
+  last_catch_bold_run: ['if (longestRun >= 4 || headers >= 3) faults.push(', 'if (headers >= 3) faults.push(', 'stop-guard.mjs'],
+  last_catch_bold_headers: ['    if (header) headers++;\n', '', 'stop-guard.mjs'],
+  last_catch_host: ['if (crowded) faults.push(`it puts', 'if (false) faults.push(`it puts', 'stop-guard.mjs'],
+  last_catch_host_fence: ['if (n >= (inFence ? 2 : 3))', 'if (n >= 3)', 'stop-guard.mjs'],
+  last_catch_choice: ['if (placed) faults.push(`its choice is not', 'if (false) faults.push(`its choice is not', 'stop-guard.mjs'],
+  last_catch_choice_once: ['if (before <= OPEN_LINES && marked.length === 1) return null;', 'if (before <= OPEN_LINES) return null;', 'stop-guard.mjs'],
+};
+
 export const plants = {
+  ...lastCatchPlants,
+  ...lastCatchBPlants,
   wake_fault: ['if (out > 0) faults.push(`its run has no wake.', 'if (false) faults.push(`its run has no wake.', 'stop-guard.mjs'],
   wake_before: ['    if (wakes.some((w) => w >= from)) continue;\n', '    if (wakes.length) continue;\n', 'stop-guard.mjs'],
   stop_shim_stands_aside: ["if grep -qs 'hook-dispatch\\.mjs' \"$HOOK_SETTINGS\"; then exit 0; fi", 'if false; then exit 0; fi', '.claude/hooks/stop-guard.sh'],

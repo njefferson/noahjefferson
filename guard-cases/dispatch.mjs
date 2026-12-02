@@ -91,6 +91,28 @@ const held = (r, re) => r.status === 2 && re.test(r.stderr);
 const passes = (r) => r.status === 0 && r.stdout === '' && r.stderr === '';
 const gaveNoMessage = (r, words) => !new RegExp(words, 'i').test(r.stderr);
 
+// ---- the brief before the button: a page under a planted home, a transcript, and the button pressed in plan mode ----
+const BRIEF_BASE = Date.parse('2026-10-01T12:00:00Z');
+const BRIEF = /^NO BRIEF BEFORE THIS BUTTON: no final reply has been written after the page's last write and before the go-word, so the go-word decided nothing about the page as it stands\. Brief it: end this turn with one reply that says what the page does and why and asks nothing, a reply of text with no call of a tool in it, and wait for a typed message that ends with a go-word\. The button passes once such a reply has been written after the page's last write and a typed message that ends with a go-word has come after it\. Why: the decision is made on a brief of the page as it stands, and a go-word given with no brief written after the last write decided nothing about it\.\n?$/;
+/** A reply of the main thread: text only, unless `tool` is given, in which case it also holds a call of that tool; `id` gives it a message id. */
+const briefReply = (h, s, o = {}) => ({ type: 'assistant', timestamp: h.ts(s), message: { role: 'assistant', ...(o.id ? { id: o.id } : {}), content: [...(o.text === false ? [] : [{ type: 'text', text: 'The page does one thing, for this reason.' }]), ...(o.tool ? [{ type: 'tool_use', id: `tu-${s}`, name: o.tool, input: {} }] : [])] } });
+/** Press the button with a page under a planted home, written at `pageAt` seconds from the transcript's zero; `entries` is the main thread's record. */
+function pressButton(h, dir, entries, o = {}) {
+  const w = world(h);
+  mkdirSync(join(w.home, '.claude', 'plans'), { recursive: true });
+  writeFileSync(w.plan, '# A page\n\nOne step.\n');
+  const at = new Date(BRIEF_BASE + (o.pageAt ?? -600) * 1000);
+  utimesSync(w.plan, at, at);
+  const tr = h.transcript(entries);
+  const payload = call('ExitPlanMode', { plan: 'x' }, tr, { permission_mode: 'plan', ...(o.extra ?? {}) });
+  if (o.app) {
+    const app = planted(h, {}, 'app', h.tmp('dp-parent-'));
+    const hub = hubCopy(h, dir);
+    return { r: disp(h, hub, 'PreToolUse', { session_id: 'dp-alone', ...payload }, { launch: app.repo, env: { HOME: w.home, REFUSAL_LATCH_DIR: w.latch } }), w };
+  }
+  return { r: w.run(dir, payload), w };
+}
+
 // ---- the read at a start: a hub copy with three planted pages, and the Read results the harness records ----
 const STANDING = ['plans/native/page.md', 'doctrine/never.md', 'doctrine/hub.md'];
 const PROCEDURE = 'plans/native/skills/piece-of-work/SKILL.md';
@@ -1875,7 +1897,7 @@ export const cases = [
       const base = Date.parse('2026-10-01T12:00:00Z');
       const GOOD = '# A page\n\n## Why it stopped\n\n- What was met. A thing.\n- Why the page was drawn that way. A reason.\n- How far it reaches. Far.\n';
       const GOOD_PLAIN = '# A page\n\n## Why it stopped\n\nWhat was met: a thing.\nWhy the page was drawn that way: a reason.\nHow far it reaches: far.\n';
-      const tr = h.transcript([typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-fable-5-2')]);
+      const tr = h.transcript([briefReply(h, -300), typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-fable-5-2')]);
       const exit = (standing, files) => {
         const w = world(h);
         mkdirSync(join(w.home, '.claude', 'plans'), { recursive: true });
@@ -1914,7 +1936,7 @@ export const cases = [
       const base = Date.parse('2026-10-01T12:00:00Z');
       const idOf = (file) => spawnSync('git', ['hash-object', file], { encoding: 'utf8', timeout: 60000 }).stdout.trim();
       const walked = (typedText, first, final = false) => {
-        const tr = h.transcript([typed(h, 0, typedText), modelReply(h, 1, 'claude-fable-5-2')]);
+        const tr = h.transcript([briefReply(h, -300), typed(h, 0, typedText), modelReply(h, 1, 'claude-fable-5-2')]);
         if (first === undefined) return tr;
         const subs = join(tr.slice(0, -'.jsonl'.length), 'subagents');
         mkdirSync(subs, { recursive: true });
@@ -1998,7 +2020,7 @@ export const cases = [
           const at = new Date(base + (o.pageAt ?? -600) * 1000);
           utimesSync(w.plan, at, at);
         }
-        const tr = h.transcript(o.entries ?? [typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-fable-5-2')]);
+        const tr = h.transcript(o.entries ?? [briefReply(h, -300), typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-fable-5-2')]);
         const r = w.run(dir, call(o.tool ?? 'ExitPlanMode', o.tool === 'Bash' ? { command: 'ls' } : { plan: 'x' }, tr, { permission_mode: 'plan', ...(o.extra ?? {}) }));
         return { r, after: w.run(dir, call('Bash', { command: 'ls' }, tr)), latch: readdirSync(w.latch) };
       };
@@ -2006,7 +2028,7 @@ export const cases = [
       const after = press();
       const later = press({ entries: [typed(h, 0, 'Go.'), typed(h, 5, 'Draw it differently.'), modelReply(h, 6, 'claude-fable-5-2')] });
       const again = press({ again: true, pageAt: 500 });
-      const goLast = press({ entries: [typed(h, 0, 'Draw it differently.'), typed(h, 5, 'Yes.'), modelReply(h, 6, 'claude-fable-5-2')] });
+      const goLast = press({ entries: [typed(h, 0, 'Draw it differently.'), briefReply(h, 2), typed(h, 5, 'Yes.'), modelReply(h, 6, 'claude-fable-5-2')] });
       const none = press({ entries: [modelReply(h, 1, 'claude-fable-5-2')] });
       const agent = press({ pageAt: 500, extra: { agent_id: 'ag1' } });
       const noPage = press({ page: false });
@@ -2022,6 +2044,78 @@ export const cases = [
         ['an agent\'s own call passes', passes(agent.r), said(agent.r)],
         ['in a folder with no page the button passes', passes(noPage.r), said(noPage.r)],
         ['a call of another tool passes though the page is newer than the go-word', passes(other.r), said(other.r)],
+      ]);
+    },
+  },
+  {
+    name: 'brief before the button: a page written, then a final reply, then a typed go-word: the button passes the decision hold',
+    guards: ['bf_refuse', 'bf_after', 'bf_before'],
+    run(m, dir, h) {
+      const ok = pressButton(h, dir, [typed(h, 0, 'Draft the page.'), briefReply(h, 5), typed(h, 10, 'Go.')]);
+      const withId = pressButton(h, dir, [typed(h, 0, 'Draft the page.'), briefReply(h, 5, { id: 'msg-brief' }), typed(h, 10, 'Go.')]);
+      return h.assertAll([
+        ['a reply of text after the page\'s last write and before the go-word lets the button pass', passes(ok.r), said(ok.r)],
+        ['the same reply carrying a message id passes', passes(withId.r), said(withId.r)],
+        ['no latch was written', readdirSync(ok.w.latch).length === 0, readdirSync(ok.w.latch).join(',')],
+      ]);
+    },
+  },
+  {
+    name: 'brief before the button: a page written, then a typed go-word with no final reply between, is refused with the words of the brief and sets no latch',
+    guards: ['bf_refuse'],
+    run(m, dir, h) {
+      const bare = pressButton(h, dir, [typed(h, 0, 'Go.')]);
+      const talk = pressButton(h, dir, [typed(h, 0, 'Draft the page.'), h.tool(3, 'tu-read', 'Read', { file_path: '/x' }), h.result(4, 'tu-read', 'text'), typed(h, 10, 'Go.')]);
+      return h.assertAll([
+        ['with no reply at all the button exits 2 with the words of the brief', held(bare.r, BRIEF), said(bare.r)],
+        ['with a call and its result between and no reply the button is refused the same way', held(talk.r, BRIEF), said(talk.r)],
+        ['no latch was written by either refusal', readdirSync(bare.w.latch).length === 0 && readdirSync(talk.w.latch).length === 0, readdirSync(bare.w.latch).join(',')],
+      ]);
+    },
+  },
+  {
+    name: 'brief before the button: a final reply only before the page\'s last write is no brief, and one after the go-word was typed is none either',
+    guards: ['bf_after', 'bf_before'],
+    run(m, dir, h) {
+      const older = pressButton(h, dir, [typed(h, 0, 'Draft the page.'), briefReply(h, -100), typed(h, 10, 'Go.')], { pageAt: -1 });
+      const late = pressButton(h, dir, [typed(h, 0, 'Draft the page.'), typed(h, 10, 'Go.'), briefReply(h, 20)]);
+      return h.assertAll([
+        ['a reply written before the page\'s last write is refused', held(older.r, BRIEF), said(older.r)],
+        ['a reply written after the go-word was typed is refused', held(late.r, BRIEF), said(late.r)],
+      ]);
+    },
+  },
+  {
+    name: 'brief before the button: a reply after the last write that holds text and a call of a tool, and no other, is no brief and is refused, whether the call stands in the same entry or in another entry of the same message',
+    guards: ['bf_tool'],
+    run(m, dir, h) {
+      const same = pressButton(h, dir, [typed(h, 0, 'Draft the page.'), briefReply(h, 5, { tool: 'Read' }), h.result(6, 'tu-5', 'text'), typed(h, 10, 'Go.')]);
+      const split = pressButton(h, dir, [typed(h, 0, 'Draft the page.'), briefReply(h, 5, { id: 'msg-split' }), briefReply(h, 5.5, { id: 'msg-split', text: false, tool: 'Read' }), h.result(6, 'tu-5.5', 'text'), typed(h, 10, 'Go.')]);
+      return h.assertAll([
+        ['a reply of one entry holding text and a call of a tool is refused with the words of the brief', held(same.r, BRIEF), said(same.r)],
+        ['a reply of two entries of one message, the second a call of a tool, is refused the same way', held(split.r, BRIEF), said(split.r)],
+      ]);
+    },
+  },
+  {
+    name: 'brief before the button: an agent\'s own call of the button passes with no final reply',
+    guards: ['dc_agent'],
+    run(m, dir, h) {
+      const agent = pressButton(h, dir, [typed(h, 0, 'Go.')], { extra: { agent_id: 'ag1' } });
+      return h.assertAll([
+        ['an agent\'s call passes the decision hold', passes(agent.r), said(agent.r)],
+      ]);
+    },
+  },
+  {
+    name: 'brief before the button: in a launch folder that is an app\'s repository alone, with the dispatcher run from a planted copy of the hub, a go-word with no final reply before it is refused the same way, and one after a reply passes',
+    guards: ['bf_refuse'],
+    run(m, dir, h) {
+      const bare = pressButton(h, dir, [typed(h, 0, 'Go.')], { app: true });
+      const briefed = pressButton(h, dir, [typed(h, 0, 'Draft the page.'), briefReply(h, 5), typed(h, 10, 'Go.')], { app: true });
+      return h.assertAll([
+        ['with no reply the button is refused with the words of the brief', held(bare.r, BRIEF), said(bare.r)],
+        ['with a reply and then a go-word the button passes', passes(briefed.r), said(briefed.r)],
       ]);
     },
   },
@@ -2199,7 +2293,7 @@ export const cases = [
         writeFileSync(w.plan, PAGE);
         utimesSync(w.plan, new Date(Date.UTC(2026, 9, 1)), new Date(Date.UTC(2026, 9, 1)));
         if (userRole !== null) { mkdirSync(join(w.home, '.claude', 'agents'), { recursive: true }); writeFileSync(join(w.home, '.claude', 'agents', 'checker.md'), userRole); }
-        const tr = h.transcript([typed(h, 0, 'Draw the page. Go.'), modelReply(h, 1, 'claude-fable-5-2')]);
+        const tr = h.transcript([briefReply(h, -300), typed(h, 0, 'Draw the page. Go.'), modelReply(h, 1, 'claude-fable-5-2')]);
         return w.run(dir, call('ExitPlanMode', { plan: 'x' }, tr, { permission_mode: 'plan' }));
       };
       const speaks = press('A planted user-level role: where the words sent are a page\'s path and the word walk, the page is walked.\n');
@@ -2225,7 +2319,7 @@ export const cases = [
       writeFileSync(join(w.home, '.claude', 'agents', 'checker.md'), 'A planted user-level role: where the words sent are a page\'s path and the word walk, the page is walked.\n');
       mkdirSync(join(w.launch, '.claude', 'agents'), { recursive: true });
       writeFileSync(join(w.launch, '.claude', 'agents', 'checker.md'), 'A planted role of the launch folder that speaks of no such send.\n');
-      const tr = h.transcript([typed(h, 0, 'Draw the page. Go.'), modelReply(h, 1, 'claude-fable-5-2')]);
+      const tr = h.transcript([briefReply(h, -300), typed(h, 0, 'Draw the page. Go.'), modelReply(h, 1, 'claude-fable-5-2')]);
       const r = w.run(dir, call('ExitPlanMode', { plan: 'x' }, tr, { permission_mode: 'plan' }));
       return h.assertAll([
         ['where the launch folder\'s own checker does not say the word walk and the user-level one does, the button is not refused by the walk hold', passes(r), said(r)],
@@ -3358,6 +3452,25 @@ export const cases = [
       ]);
     },
   },
+  {
+    name: 'last catch b: at the Stop event, through the dispatcher, in a launch folder that is an app\'s repository alone, a reply with three bold headers is refused with the words of that fault, and a statement of a push made in a turn that read nothing is refused with the words of the statement fault',
+    guards: ['hs_run'],
+    run(m, dir, h) {
+      const parent = h.tmp('dp-parent-');
+      const app = planted(h, {}, 'app', parent);
+      const guard = readFileSync(join(dir, 'stop-guard.mjs'), 'utf8');
+      const hub = hubCopy(h, dir, [], { 'stop-guard.mjs': guard });
+      const tr = (text) => h.transcript([typed(h, 0, 'Go.'), { type: 'assistant', timestamp: h.ts(1), message: { role: 'assistant', content: [{ type: 'text', text }] } }]);
+      const headers = disp(h, hub, 'Stop', { transcript_path: tr('**One**\nA first claim about the fence.\n\n**Two**\nA second claim about the guard.\n\n**Three**\nA third claim about the suite.\n\nState: finished') }, { launch: app.repo });
+      const pushed = disp(h, hub, 'Stop', { transcript_path: tr('The push is done.\n\nState: finished') }, { launch: app.repo });
+      const plain = disp(h, hub, 'Stop', { transcript_path: tr('The fence gained a check.\n\nState: finished') }, { launch: app.repo });
+      return h.assertAll([
+        ['a reply with three bold headers is refused with exit 2 and the words of the fault', headers.status === 2 && /^- it is sectioned under 3 bold headers\./m.test(headers.stderr), said(headers)],
+        ['a statement of a push with no read in the turn is refused with the words of the fault', pushed.status === 2 && /no tool result came back this turn/.test(pushed.stderr), said(pushed)],
+        ['a plain reply with a state line passes', passes(plain), said(plain)],
+      ]);
+    },
+  },
 ];
 
 export const plants = {
@@ -3646,5 +3759,9 @@ export const plants = {
   nw_passed_stop: ["  const passed = passedOverMessages(entries).filter((m) => isStopMessage(m.text));\n", "  const passed = [];\n", 'hook-dispatch.mjs'],
   nw_passed_once: ["  const fresh = list.filter((m) => !seen.includes(passedKey(m)));\n", "  const fresh = list;\n", 'hook-dispatch.mjs'],
   nw_passed_filed: ["    appendFileSync(file, `\\n${entryOf(held.length + 1, m)}\\n`);\n    let st = null;", "    let st = null;", 'hook-dispatch.mjs'],
+  bf_refuse: ['  if (!briefedBetween(list, last, wrote)) return BRIEF_TEXT;\n', '', 'hook-dispatch.mjs'],
+  bf_after: ['r.text && !r.tool && r.at > wrote && r.at < goAt', 'r.text && !r.tool && r.at < goAt', 'hook-dispatch.mjs'],
+  bf_before: ['r.text && !r.tool && r.at > wrote && r.at < goAt', 'r.text && !r.tool && r.at > wrote', 'hook-dispatch.mjs'],
+  bf_tool: ['r.text && !r.tool && r.at > wrote && r.at < goAt', 'r.text && r.at > wrote && r.at < goAt', 'hook-dispatch.mjs'],
   nw_refuse: ["  if (tool === 'Bash' && String(p?.tool_input?.command ?? '').trim() === pull) return 0;\n  return 2;\n}", "  if (tool === 'Bash' && String(p?.tool_input?.command ?? '').trim() === pull) return 0;\n  return 0;\n}", 'hook-dispatch.mjs'],
 };

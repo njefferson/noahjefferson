@@ -89,6 +89,12 @@
  *                       input. What the shell reader cannot read as commands is refused. The words open NOT A READER, name the command, say that
  *                       the main thread's shell reads and a worker does the rest, and say that the line is sent again with readers or the Read,
  *                       Grep or Glob tool is used. It sets no latch, and an agent's call is not judged by it.
+ *                  the decision hold (key `decision`): on the main thread the button (ExitPlanMode) is refused, with words that open NO DECISION ON
+ *                       THIS PAGE, unless the newest typed message ends with a go-word and was typed after the last write of the newest page under
+ *                       ~/.claude/plans/; and, with words that open NO BRIEF BEFORE THIS BUTTON, unless the main thread's record holds a final reply
+ *                       written after the page's last write and before that go-word was typed. A final reply is a reply of the main thread that holds
+ *                       text and no call of a tool (entries that share a message id are one reply). The brief is that reply, and a go-word typed
+ *                       after it lifts the hold. It sets no latch, and an agent's call and a folder with no page pass.
  *                  Then each repository's own hooks run. Where the handling of a call before a tool runs throws outside a hold, the dispatcher
  *                       prints one line that opens THE DISPATCHER FAILED with the error and refuses the call where its tool is not a read
  *                       (dispatcherFailure): a tool of READS, TaskStop, an agent's own return and the one Bash line that is `git -C`, the installed
@@ -2111,9 +2117,34 @@ function holdWalk(p) {
 
 const DECISION_TEXT = 'NO DECISION ON THIS PAGE: no typed message that ends with a go-word has come after the page\'s last write, so nothing has been decided on the page as it stands. Brief it: end this turn with one reply that says what the page does and why and asks nothing. The button passes once a typed message that ends with a go-word has come after the page\'s last write. Why: the decision is made on a brief of the page as it stands, and a go-word given before the page was written decided nothing about it.';
 
+const BRIEF_TEXT = 'NO BRIEF BEFORE THIS BUTTON: no final reply has been written after the page\'s last write and before the go-word, so the go-word decided nothing about the page as it stands. Brief it: end this turn with one reply that says what the page does and why and asks nothing, a reply of text with no call of a tool in it, and wait for a typed message that ends with a go-word. The button passes once such a reply has been written after the page\'s last write and a typed message that ends with a go-word has come after it. Why: the decision is made on a brief of the page as it stands, and a go-word given with no brief written after the last write decided nothing about it.';
+
+/**
+ * Has the main thread written a brief since a page was written: a final reply, which is a reply of the main thread that holds text and no
+ * call of a tool, written after `wrote` and before the go-word at index `last` was typed? Entries that share a message id are one reply.
+ * @returns {boolean}
+ */
+function briefedBetween(list, last, wrote) {
+  const goAt = typedAt(list, last);
+  const replies = new Map();
+  list.forEach((e, i) => {
+    if (e?.type !== 'assistant' || e.isSidechain || e.agentId || !Array.isArray(e.message?.content)) return;
+    const key = e.message.id ?? `entry-${i}`;
+    const r = replies.get(key) ?? { text: false, tool: false, at: NaN };
+    for (const b of e.message.content) {
+      if (b?.type === 'tool_use') r.tool = true;
+      if (b?.type === 'text' && String(b.text ?? '').trim()) { if (!r.text) r.at = Date.parse(e.timestamp ?? ''); r.text = true; }
+    }
+    replies.set(key, r);
+  });
+  return [...replies.values()].some((r) => r.text && !r.tool && r.at > wrote && r.at < goAt);
+}
+
 /**
  * HOLD 11: a decision before the button. On the main thread ExitPlanMode is refused unless the newest typed message ends with a go-word and
- * was typed (as `typedAt` reads it) after the last write of the newest page under ~/.claude/plans/. Nothing typed lifts it but such a go-word.
+ * was typed (as `typedAt` reads it) after the last write of the newest page under ~/.claude/plans/, and unless the main thread's record holds a
+ * brief between the two: a final reply (text, no call of a tool) written after the page's last write and before that go-word was typed.
+ * Nothing typed lifts it but such a go-word after such a reply.
  * @returns {string|null} the refusal, or null. An agent's call and a folder with no page pass; no latch is set.
  */
 function holdDecision(p) {
@@ -2127,6 +2158,7 @@ function holdDecision(p) {
   list.forEach((e, i) => { if (tail.isOwnerMessage(e)) last = i; });
   if (last < 0 || !endsWithGoWord(tail.textOf(list[last]))) return DECISION_TEXT;
   if (!(typedAt(list, last) > wrote)) return DECISION_TEXT;
+  if (!briefedBetween(list, last, wrote)) return BRIEF_TEXT;
   return null;
 }
 
