@@ -1,0 +1,3 @@
+Q-HUB-667: What comes first is a way of working that is trusted in an app's own session, in Jefferson Photography Studio and in Quietkeep before any other app. In Jefferson Photography Studio a page of the app's own work ran in its own session the new way to its end on 30 November 2026, with eight steps in about 28 minutes and no stop. That was before the holds of December 2026 were live, and before the app's facts stood at the head of its instruction file, which is item P-22.
+
+Not the repository's: The work is in that app's own session: its facts at the head of its instruction file, then a page of its own work, after which the hub's session reads that session's record and tells what held.

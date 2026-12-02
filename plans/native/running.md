@@ -16,7 +16,7 @@ This page answers the operating questions, and any session in any repository ans
 
 - The move is done at the app's first session started alone, by the procedure plans/native/skills/app-move/SKILL.md. It is done once, not in every session.
 - The session offers it when the app's instruction file still describes the retired gates, and being asked to move the app starts it.
-- The owner's part is one approval card, which puts the setup script on the app's environment.
+- The owner's part is one approval card, which puts the setup script on the app's environment, and a go-word and a signature for the page that the move's worker and checker are sent under.
 - An app not opened for a long time needs nothing until it is next opened.
 
 Where the hub is not in the container yet, this one line starts the move:
@@ -89,3 +89,9 @@ The hub's install, and every start after the copy is brought forward, write the 
 
 - An app's CI runs the hub's checks at the hub commit that app pins, and moves when that pin is moved.
 - The setup script's text is stored on each environment and changes only by a card in a session of that environment.
+
+## What was given back in December 2026
+
+Each line is a hold or a telling that the rebuild of 12 November 2026 dropped and a page of December 2026 gave back, with what it holds and what lifts it. They stand at the end of this page so that no line above them moves.
+
+- A series of pages. At the end of a run the session goes straight on to draw, walk and brief the next page of the route that was put and answered with a go-word, where the top tier serves the thread, and a page carries a whole piece of its route in rounds. Where a lower tier serves at the end of a run, the result is given with the word that a switch to the top tier is wanted for the next page. Nothing holds this: the procedure says it, and the walk names a page that carries less than its piece and does not say why.

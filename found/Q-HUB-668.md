@@ -1,0 +1,3 @@
+Q-HUB-668: What comes first is a way of working that is trusted in an app's own session, in Jefferson Photography Studio and in Quietkeep before any other app. In Quietkeep no page has run the new way. Its move session of 13 November 2026 has stood blocked on a card, in plan mode, since 14 November. Its facts at the head of its instruction file were done on 3 November 2026, as item P-23.
+
+Not the repository's: The work is in that app's own session: a session started with the app alone makes the move as a page, then a page of its own work runs there, after which the hub's session reads that session's record and tells what held.

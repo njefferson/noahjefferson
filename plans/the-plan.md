@@ -4,13 +4,13 @@ This page is made from `PROGRAM.md` by the list's own tool, `node program.mjs st
 
 ## Next
 
-7. What comes back first of what was retired on 12 November 2026, the tier told taken first. P-710 open, P-711 open, P-712 open, P-713 open, P-714 open.
+7. What comes back first of what was retired on 12 November 2026, the tier told taken first. P-710 open, P-711 open, P-712 open, P-713 open.
 
 ## Open, in order
 
 - 5. Two settings outside the hub that bear on secrets and on the network, each put as an exact need. P-657 open, P-658 open.
-- 7. What comes back first of what was retired on 12 November 2026, the tier told taken first. P-710 open, P-711 open, P-712 open, P-713 open, P-714 open.
-- 8. Part 9, the apps' side. P-635 open, P-656 open.
+- 7. What comes back first of what was retired on 12 November 2026, the tier told taken first. P-710 open, P-711 open, P-712 open, P-713 open.
+- 8. The integration of the hub into each app, Jefferson Photography Studio and Quietkeep first, and the apps' side. P-721 open, P-722 open, P-22 open, P-635 open, P-656 open.
 - 9. The run script sends together the steps that share no file, and puts right what a checker named. P-645 open, P-648 open, P-649 open.
 - 10. Part 3, a step put right without a new signature. P-628 open, P-653 open.
 - 11. Part 4, each rule told at the point of the act. P-631 open.
@@ -26,7 +26,7 @@ This page is made from `PROGRAM.md` by the list's own tool, `node program.mjs st
 - 21. The plans page and the seed template. P-71 open, P-150 open, P-153 open, P-156 open, P-209 open, P-236 open, P-342 open, P-510 open, P-530 open, P-45 open, P-88 open, P-466 open, P-472 open, P-507 open, P-512 open, P-548 open, P-563 open, P-579 open.
 - 22. The open and the parked items in no piece, read against what has landed and placed. P-660 open.
 - 23. What the page of 28 November 2026 that put the requirements on the short page found and left. P-670 open.
-- 24. What the pages of 29 and 30 November 2026 found and left. P-671 open, P-672 open, P-673 open, P-674 open.
+- 24. What the pages of 29 and 30 November 2026 found and left. P-671 open, P-672 open, P-674 open.
 - 25. What was retired on 12 November 2026, judged again from the record. P-678 open, P-682 open, P-684 open, P-687 open, P-688 open, P-689 open, P-691 open, P-696 open, P-699 open, P-700 open, P-701 open, P-702 open, P-703 open, P-704 open, P-705 open, P-706 open, P-707 open, P-708 open, P-715 open, P-716 open, P-717 open, P-718 open.
 
 ## Landed
@@ -40,7 +40,7 @@ This page is made from `PROGRAM.md` by the list's own tool, `node program.mjs st
 ## What waits on the owner
 
 - One rule on the hub's main, set in GitHub's settings for the repository, with the exact rule given by the page that takes part 8 up. P-634 open.
-- The cost instrument's remaining items, which wait on a word that a measure by piece of work is still wanted. P-174 open, P-176 open, P-197 open.
+- The figures that the measure at a page's close prints, to be confirmed or changed. P-197 open.
 - Two dependency pull requests that stand open. P-184 open.
 - The allow list of the settings. P-186 open, P-193 open.
 - Nineteen lesson citations that name a repository on no list. P-183 open.

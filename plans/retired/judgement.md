@@ -12,7 +12,7 @@ Made on 1 December 2026 in the hub's own session, on the top tier. Every entry o
 ## What was not read
 
 - The typed messages of the 149 sessions before 2 November 2026 are held nowhere yet (item P-706). The asks of those months are known here only as the lessons and the pages record them.
-- So each verdict of not wanted below was made without the words typed before 2 November 2026, and each is read again when item P-706 lands. The entries not wanted whole are R-1-16, R-1-17, R-1-21, R-1-23, R-2-2, R-2-6, R-2-13, R-2-15, R-2-24, R-2-25, R-2-26, R-2-30, R-3-4, R-3-11, R-3-18, R-3-19, R-3-20, R-3-28, R-4-6, R-4-23, R-4-24, R-4-25, R-4-28, R-5-1, R-5-4, R-5-6, R-5-9, R-5-10, R-5-16, R-5-17, R-5-19, R-5-27, R-6-5, R-6-29, R-6-36, R-6-37, R-7-5, R-7-24, R-7-31 and R-7-36. The entries not wanted in part say so in their own lines.
+- So each verdict of not wanted below was made without the words typed before 2 November 2026, and each is read again when item P-706 lands. The entries not wanted whole are R-1-16, R-1-17, R-1-21, R-1-23, R-2-2, R-2-6, R-2-13, R-2-15, R-2-24, R-2-25, R-2-30, R-3-4, R-3-11, R-3-18, R-3-19, R-3-20, R-3-28, R-4-6, R-4-23, R-4-24, R-4-25, R-4-28, R-5-1, R-5-4, R-5-6, R-5-9, R-5-10, R-5-16, R-5-17, R-5-19, R-5-27, R-6-5, R-6-29, R-6-36, R-6-37, R-7-5, R-7-24, R-7-31 and R-7-36. The entries not wanted in part say so in their own lines.
 - Three entries are not judged here, because what they rest on is in an app's repository, which the hub's session does not hold: R-6-26 and R-6-28 (item P-678) and R-7-34 (item P-682). Both items stay open for that app's own session.
 
 ## What the judgement goes by
@@ -121,7 +121,7 @@ Four more things return through items the list already held: a line told at the 
 - R-2-23, a plan whose steps name a gate function cites the lessons that name it. Fitted: P-714.
 - R-2-24, the check of a call before the call. Not wanted, as R-1-17.
 - R-2-25, a status given and read before the first agent is sent. Not wanted: each live hold says what it holds and what lifts it.
-- R-2-26, the seed run by hand takes a count of rounds. Not wanted: there is no seed.
+- R-2-26, the seed run by hand takes a count of rounds. Ruled not wanted on 1 December 2026, which was wrong: there is no seed, but what the count of rounds served is wanted, several items carried on one page in rounds that each land by themselves. It comes back as a rule of the procedure, by the page that says how a series of pages is run.
 - R-2-27, the plan check and its pass through the fence. Answered: the walk.
 - R-2-28, what passes the fence while a correction stands. Answered: running page, lines 44 to 50.
 - R-2-29, a miss of the fence sets no latch and says what passes. Answered: the live holds.
@@ -226,7 +226,7 @@ Four more things return through items the list already held: a line told at the 
 - R-5-27, the seed's Asked section. Not wanted, as R-3-4.
 - R-5-28, the seed's other sections and the movable reads. Answered: What was considered, and the walk.
 - R-5-29, the seed's cost section and priced sends. Answered, as R-2-8.
-- R-5-30, the seed's batch of open findings and the rounds. Piece: the steps that share no file sent together (P-645). The seed's print is not wanted.
+- R-5-30, the seed's batch of open findings and the rounds. Piece, for the steps that share no file sent together: P-645. The rounds, several items on one page with each round landing by itself, were first sent to P-645 alone, which was wrong: they come back as a rule of the procedure, by the page that says how a series of pages is run. The seed's print is not wanted.
 - R-5-31, the plan-scope check. Answered: the checker reads the typed messages whole and judges the exact commit against the page, and the push waits on its pass. The commit chain still calls the shell (P-700).
 - R-5-32, the scope check's door is the local commit chain. Answered, with P-700.
 - R-5-33, the landing command's read-back of the push and its refusal at a conflicting rebase. Fitted: P-715.
@@ -258,7 +258,7 @@ Four more things return through items the list already held: a line told at the 
 - R-6-22, the shared gates' wiring, the scope check's door and the findings folder. Answered. The shell's call is P-700.
 - R-6-23, what the harness's own permission classifier refuses. Answered: the facts stand in aim-review.md, which the checker reads.
 - R-6-24, the pins, the workflows and the dependency updates. Answered, and listed again by the baseline of P-716.
-- R-6-25, the cost instrument and the plan's measure. Answered. The measure at a page's close waits on a person (P-174, P-176, P-197).
+- R-6-25, the cost instrument and the plan's measure. Answered for the instrument. The measure at a page's close does not wait on a word that it is wanted: the requirements of 31 October to 2 November 2026 name it as what holds against drifting back, and the first ruling here, that it waits on a person, was wrong. Item P-197 asks only that the figures it prints be confirmed, and the measure itself waits until the way of working is trusted in the first two apps.
 - R-6-26, the app's harness guard and identifier guard. Not judged here: the two hooks are files of an app's repository. Item P-678 stays open.
 - R-6-27, a whole plan pasted into chat. Answered: the brief says what a page does and why, and the page is read at the button.
 - R-6-28, the lessons check failing where the app sat beside the hub. Not judged here, with R-6-26 (P-678).
