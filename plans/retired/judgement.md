@@ -56,7 +56,7 @@ Ten things come back, each an item of the list. The first six stand on a line of
 9. P-717, services and what was read. A request under another identity toward a host that declined is refused, hosts the proxy declined are named at a run's return, and a commit that takes back what was read is refused where a repository wires the check. Entries R-4-22, R-5-7 and R-6-9.
 10. P-718, lessons whose gate is gone. A lesson that cites a file that is not in the tree says so and says what answers it now. Entry R-6-18.
 
-Four more things return through items the list already held: a line told at the act (R-1-1, R-1-4 and R-4-30, in P-631); the read at a start, where the work stands shown at a start and the plans page read before a page is drawn (R-1-11, R-1-12, R-3-30 and R-6-3, in P-633); the steps that share no file sent together (R-5-30, in P-645); and the live pages that still name files that are not in the tree (P-684, P-687, P-688, P-689, P-691, P-696, P-699 and P-700).
+Four more things return through items the list already held: a line told at the act (R-1-1, R-1-4 and R-4-30, in P-631); the read at a start, where the work stands shown at a start and the plans page read before a page is drawn (R-1-11, R-1-12, R-3-30 and R-6-3, in P-633); the steps that share no file sent together (R-5-30, in P-645); and the live pages that still name files that are not in the tree (P-684, P-687, P-688, P-689, P-691, P-696, P-699 and P-700). A fifth returns through item P-610, which the list held from 18 November 2026: the list of what each gate asks of a step, read before a page is written and held by the walk (R-5-26, R-2-22 and R-3-25).
 
 ## Rules for every page that brings a thing back
 
@@ -69,30 +69,30 @@ Four more things return through items the list already held: a line told at the 
 ## File 1, the dispatcher at a message, a start, a compaction and a change of model
 
 - R-1-1, the reminder at the head of each message. Fitted: one line told at a typed message, in the piece that tells each rule at the point of the act (P-631).
-- R-1-2, the first line and the end of a reply. Answered: the short page's rule on a final reply (line 164) and the state line the stop guard holds. The old order of a first line gave way to the later rule that a reply is the result and not how.
+- R-1-2, the first line and the end of a reply. Answered: the short page's rule on a final reply (line 165) and the state line the stop guard holds. The old order of a first line gave way to the later rule that a reply is the result and not how.
 - R-1-3, a go-word lifts the hold and sends held work again. Answered: the go-words are live (running page, line 44). The print of held work is not wanted: the main thread no longer sends steps one at a time, and what a hold refused stands in the thread.
 - R-1-4, the word stop holds everything. Answered: the live hold, narrowed on 20 and 22 November 2026 (running page, lines 44 to 50). The line told at the message is in P-631.
 - R-1-5, a correction holds new starts, and a question is answered from the record. Answered: running page, line 44, with reads passing. The lift for a review step is not wanted: the run has no standing review.
 - R-1-6, a refusal of the dispatcher itself, and the crash that refuses what is not a read. Back: P-712.
 - R-1-7, the tool list printed after a compaction. Answered: the harness now lists, after a compaction, the tools used before it and those whose schemas must be loaded again, as seen on 30 November and 1 December 2026.
-- R-1-8, the typed messages printed and filed after a compaction. Answered: the whole file, kept current and held until read (running page, line 64), is stronger than a print of ten.
-- R-1-9, the recall gate. Answered: running page, line 64.
+- R-1-8, the typed messages printed and filed after a compaction. Answered: the whole file, kept current and held until read (running page, line 66), is stronger than a print of ten.
+- R-1-9, the recall gate. Answered: running page, line 66.
 - R-1-10, the status page read after a compaction, and the compaction said. Back for the saying: P-713. The hold on the status page is not wanted, as R-5-9.
-- R-1-11, the doctrine due at a start, a resume and a compaction. Answered for the read (running page, line 63). The print of lesson titles goes with the piece that cuts the read at a start (P-633).
+- R-1-11, the doctrine due at a start, a resume and a compaction. Answered for the read (running page, line 65). The print of lesson titles goes with the piece that cuts the read at a start (P-633).
 - R-1-12, the plan rules gate and the plan seed at the entry to plan mode. Piece: the read of the plans page before a page is drawn goes with P-633. The seed's print is not wanted, and its standing text comes back through item P-610, as the line of R-5-26 says.
-- R-1-13, the plan mode the harness brings back after an approval. Answered for the main thread: approval is the button alone (running page, line 71). What a restored plan mode does to a run's agents is not known, and its trial is in P-712. The publish gate is not wanted: there is no status page.
+- R-1-13, the plan mode the harness brings back after an approval. Answered for the main thread: approval is the button alone (running page, line 73). What a restored plan mode does to a run's agents is not known, and its trial is in P-712. The publish gate is not wanted: there is no status page.
 - R-1-14, the line at a switch of model, and the tier line after it. Fitted: P-709, taken first.
 - R-1-15, a refusal latches until the next typed message. Answered for the main thread (running page, line 51). Back for an agent's own latch: P-711. The five kinds of call that passed the latch are not wanted: they served the status command and the reply guard.
 - R-1-16, the refusals that set no latch, and the count held to the list. Not wanted as a list: its members are gates that are not in the tree, and each live hold says what lifts it.
 - R-1-17, the check of a call before it is made. Not wanted: the live hold on the manager sets no latch, so a miss costs nothing.
-- R-1-18, the gates run from a clone, installed by the first plan. Answered: the start hook installs the copy and every start brings it forward (running page, lines 82 to 84).
+- R-1-18, the gates run from a clone, installed by the first plan. Answered: the start hook installs the copy and every start brings it forward (running page, lines 84 to 86).
 - R-1-19, the record of configuration changes. Fitted: P-716.
 - R-1-20, an approval given before the gates were installed is recovered. Answered: no marker is needed, because the hold reads the button's own result.
 - R-1-21, the version of the agent rules a plan pins. Not wanted as a pin. Lesson 482 and item P-705 answer its reason: the installed copy is not pulled under a run.
 - R-1-22, the plan's shape checks: found answered, roadmap and shipped check. Answered for the first two by the list and the page's part headed Lands. Fitted for the shipped check: P-714.
 - R-1-23, the wait between statuses. Not wanted: nothing waits, and a run returns by its own notice.
 - R-1-24, a finding's last line and a newer hub taken up at a start. Answered for the finding's last line, which the list's tool reads. Back for the rule that a newer hub is not taken up while a run of the session is in flight, with item P-705.
-- R-1-25, conversation by default, and work begins at the button. Answered: short page, lines 37 and 79.
+- R-1-25, conversation by default, and work begins at the button. Answered: short page, lines 37 and 80.
 
 ## File 2, the dispatcher before a send and on the main thread's own calls
 
@@ -117,7 +117,7 @@ Four more things return through items the list already held: a line told at the 
 - R-2-19, a plan accounts for the roadmap. Answered: the part headed Lands, and an app's roadmap.
 - R-2-20, a plan that marks a roadmap item as work has read the commit log. Fitted: P-714.
 - R-2-21, a plan's evidence is a quoted line from a file. Answered: the part headed What was considered, and the walk's own looks.
-- R-2-22, a plan written after a compaction rests on files read since it. Answered: the walk is a fresh reader that tries each step against the files, and lesson 458 stays the drawing session's rule.
+- R-2-22, a plan written after a compaction rests on files read since it. Comes back, fitted, through item P-610: the dispatcher refuses the write of a page until the piece-of-work procedure has been read whole since the last compaction, and the walk reads each step against the procedure's list. On 1 December 2026 a page drawn after a compaction, from a read made before it, stopped its run at the landing, so the walk and lesson 458 as the drawing session's rule did not answer this.
 - R-2-23, a plan whose steps name a gate function cites the lessons that name it. Fitted: P-714.
 - R-2-24, the check of a call before the call. Not wanted, as R-1-17.
 - R-2-25, a status given and read before the first agent is sent. Not wanted: each live hold says what it holds and what lifts it.
@@ -135,18 +135,18 @@ Four more things return through items the list already held: a line told at the 
 - R-3-2, in plan mode a shell line runs only if every command in it is a reader. Back, for the main thread in every mode: P-711.
 - R-3-3, a change of directory is refused. Back, for every thread: P-711. The worker's role says it at line 18, and a change of directory run against the rule was a fault on 19 November 2026.
 - R-3-4, a plan carries an Asked section and shares no run of eight words with a typed message. Not wanted as a section. The walk reads the page against the typed messages, and the quotation and privacy checks hold the rest.
-- R-3-5, nothing runs outside an approved plan, and a request in chat gets a plan. Fitted for the first: P-711. The second is not wanted: the later rule is talk first and a page only when one is asked for (short page, line 79).
+- R-3-5, nothing runs outside an approved plan, and a request in chat gets a plan. Fitted for the first: P-711. The second is not wanted: the later rule is talk first and a page only when one is asked for (short page, line 80).
 - R-3-6, the approval recorded as a marker. Answered: the hold reads the button's result and the page as it stands.
 - R-3-7, the talk before a plan is about this plan, asks nothing, and is answered before the plan goes up. Fitted: in P-713, the button waits for a brief written after the page's last write.
 - R-3-8, every name in a plan must exist. Answered: the walk tries each file, text and command a step names.
 - R-3-9, a pull of the gates' clone runs after the steps that write files. Fitted: item P-705.
-- R-3-10, a new plan is drawn on the top tier. Fitted, with no refusal: the tier line of P-709 says that drawing a page is top-tier work and that a switch is wanted first. The running page lets a page be drawn on whatever tier serves (line 78).
+- R-3-10, a new plan is drawn on the top tier. Fitted, with no refusal: the tier line of P-709 says that drawing a page is top-tier work and that a switch is wanted first. The running page let a page be drawn on whatever tier serves until the landing of P-709 on 1 December 2026, and now says that a page is drawn on the top tier (running page, line 80).
 - R-3-11, the plan check's faults of shape. Not wanted: the shapes were the old plan's.
 - R-3-12, the button under the automatic mode is no approval. Answered: the button waits for a go-word typed after the page's last write, in any mode (running page, line 59).
 - R-3-13, the plan's top block carries five sections. Answered: What was considered, and the walk's looks.
 - R-3-14, a plan whose steps name a gate function cites the lessons that name it. Fitted: P-714.
 - R-3-15, a plan is never put to the button twice, and the plan mode a restart brings back is not the plan's. Answered for the button. What a restored plan mode does to a run's agents is not known: item P-345 was retired on 13 November 2026 with its trial not made, and the trial is in P-712.
-- R-3-16, an end of plan mode that the session's own exit call did not make records no approval. Answered: running page, line 71.
+- R-3-16, an end of plan mode that the session's own exit call did not make records no approval. Answered: running page, line 73.
 - R-3-17, an edit to an approved plan voids its approval. Answered: a page that does not stand as approved is not run (running page, lines 53 and 54).
 - R-3-18, a plan that sends agents points at one rules file with its version. Not wanted: the roles read the rules.
 - R-3-19, a plan with an Order has a standing review step. Not wanted: the walk before the button and the checker before the push took its place.
@@ -155,11 +155,11 @@ Four more things return through items the list already held: a line told at the 
 - R-3-22, a plan rests on quoted evidence and accounts for the roadmap. Answered, as R-2-19 and R-2-21.
 - R-3-23, a plan that marks a roadmap item in has read the commit log. Fitted: P-714.
 - R-3-24, the plan is checked whole before the talk. Answered: the walk comes before the brief (running page, line 58).
-- R-3-25, a plan written after a compaction rests on files read since it, and states its cost. Answered: the page's fourth part (short page, line 54) and lesson 458.
+- R-3-25, a plan written after a compaction rests on files read since it, and states its cost. Its half on cost is answered by the page's fourth part (short page, line 55). Its half on reading comes back, fitted, through item P-610, as the line of R-2-22 says.
 - R-3-26, an agent may be sent the steps file in the plan's place. Fitted: P-715.
 - R-3-27, a step carries Facts, Do, Observe and Kill, and a red check is repaired once. Answered: the procedure and the agent rules.
 - R-3-28, the check of a call passes in plan mode. Not wanted.
-- R-3-29, after a refusal the session does what the refusal names. Answered: short page, line 159, and the worker's role, line 23.
+- R-3-29, after a refusal the session does what the refusal names. Answered: short page, line 160, and the worker's role, line 23.
 - R-3-30, the plans page is read at the entry to plan mode. Piece: P-633.
 
 ## File 4, the stop guard, the pending guard and the reply guard
@@ -174,7 +174,7 @@ Four more things return through items the list already held: a line told at the 
 - R-4-8, no step a session can do is handed over, and a setting is named only as a need. Fitted: P-713. A need put as a choice was a fault on 12 November 2026. The live heading is doctrine/apps.md line 307, and the short page says the form of a need at line 34.
 - R-4-9, no reply says the work waits on its reader, or that nothing is open while the session is paused. Back, and narrow: P-713. A sentence that denies a wait was once refused as one that asserts it, and is not to be.
 - R-4-10, every reply ends with a state line. Answered: stop-guard.mjs lines 108 and 109. The tier is added to that line by P-709.
-- R-4-11, a reply never asks for a plan's approval in chat. Answered: running page, line 71.
+- R-4-11, a reply never asks for a plan's approval in chat. Answered: running page, line 73.
 - R-4-12, a reply never names a feeling, promises conduct or asks for a go-word. Answered: stop-guard.mjs lines 104 to 107.
 - R-4-13, a reply never asks for the next work. Back, and low: P-713.
 - R-4-14, a reply never offers to drop verification. Answered: nothing reaches a remote without a checker's pass, and doctrine/apps.md line 330 heads the rule.
@@ -193,7 +193,7 @@ Four more things return through items the list already held: a line told at the 
 - R-4-27, a subagent stops when the word stop is pending. Answered: running page, line 44.
 - R-4-28, held work is sent again only after a go-word. Not wanted, as R-1-3.
 - R-4-29, a message the harness never delivered is printed once. Back: P-712.
-- R-4-30, every point in a message is replied to. Answered: short page, line 79. The line told at the message is in P-631.
+- R-4-30, every point in a message is replied to. Answered: short page, line 80. The line told at the message is in P-631.
 
 ## File 5, the status print, the plan fence, the scope check, the seed and the landing command
 
@@ -222,7 +222,7 @@ Four more things return through items the list already held: a line told at the 
 - R-5-23, after a restart the plan mode is not the plan's, and an agent's first call says so. Not known: on 7 and 11 November 2026 the added line did not move the agents. The trial is in P-712.
 - R-5-24, a call a gate must see goes in a turn of its own. Answered: the roles make the first read alone.
 - R-5-25, the one dispatch of the branch-sweep workflow. Answered: nothing refuses it now. It is kept passing when the main thread's shell becomes a list of readers, since a worker makes it.
-- R-5-26, the seed prints the plan with the record in it. Not wanted as a print. Its standing text, the rule lines that every plan carried into its steps, comes back through item P-610: on 1 December 2026 a run stopped at its landing because a page was drawn without them, so the walk and the procedure do not yet answer that purpose.
+- R-5-26, the seed prints the plan with the record in it. Not wanted as a print. Its standing text, the rule lines that every plan carried into its steps, comes back through item P-610: on 1 December 2026 a run stopped at its landing because a page was drawn without them, so the walk and the procedure did not answer that purpose until item P-610 landed, with the list read before a page is written and held by the walk.
 - R-5-27, the seed's Asked section. Not wanted, as R-3-4.
 - R-5-28, the seed's other sections and the movable reads. Answered: What was considered, and the walk.
 - R-5-29, the seed's cost section and priced sends. Answered, as R-2-8.
@@ -243,8 +243,8 @@ Four more things return through items the list already held: a line told at the 
 - R-6-7, the start hook that ran the brief. Answered.
 - R-6-8, the Drive guard. Back: P-710, with the other connectors.
 - R-6-9, the keep-information guard. Fitted, and low: in P-717, as a check of the commit chain in a repository that wires it.
-- R-6-10, the doctrine-read guard. Answered: the hold on the read at a start (running page, line 63). The notes of 14 November 2026 on lessons 383, 385, 387 and 398, which say nothing holds the read, are wrong and are corrected under P-718.
-- R-6-11, the compaction recall. Answered: running page, line 64.
+- R-6-10, the doctrine-read guard. Answered: the hold on the read at a start (running page, line 65). The notes of 14 November 2026 on lessons 383, 385, 387 and 398, which say nothing holds the read, are wrong and are corrected under P-718.
+- R-6-11, the compaction recall. Answered: running page, line 66.
 - R-6-12, what counts as a typed message. Answered: transcript-tail.mjs.
 - R-6-13, no table or grid. Answered: the docs check. A table in a final reply is caught by nothing, which is low and is noted for P-713.
 - R-6-14, the branch guard and the commit hook it generates. Answered.
@@ -285,7 +285,7 @@ Four more things return through items the list already held: a line told at the 
 - R-7-1, the hub's instruction file inherits the doctrine. Answered: doctrine/hub.md is read whole at every start, and DOCTRINE.md is the index.
 - R-7-2, goals 3, 4 and 5 of the standing goals. Answered: doctrine/hub.md lines 17 to 24. Goal 3 was removed on 14 November 2026.
 - R-7-3, REPOS.md as the map of the repositories. Answered.
-- R-7-4, anything to paste is one fenced block. Answered: short page, line 157.
+- R-7-4, anything to paste is one fenced block. Answered: short page, line 158.
 - R-7-5, a status is the manager's report. Not wanted, as R-5-1.
 - R-7-6, a plan is never reshaped by the ask that follows it. Answered: the old heading's own text stands again at doctrine/hub.md line 754, with lesson 480 and the short page's requirement that the page first put to the button is the optimized one.
 - R-7-7, verify a push by reading the remote. Answered: landing procedure, lines 23 and 24.

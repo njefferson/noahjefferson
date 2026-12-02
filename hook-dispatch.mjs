@@ -36,6 +36,10 @@
  *                       writes a file outside the scratchpad by a redirect, sed -i or tee, are refused. An agent is not held by it.
  *                    4. the approved page (holdPlan): on the main thread, a write of a file under ~/.claude/plans/ passes only in plan
  *                       mode; where the call does not say its mode it passes, as before.
+ *                    the drawn page (holdDrawn): on the main thread, a write of a file under ~/.claude/plans/ passes only once the piece-of-work
+ *                       procedure (plans/native/skills/piece-of-work/SKILL.md) has been read whole since the session's last compaction, or since its
+ *                       start where there was none, in the hub's copy or in a checkout of the hub; it sets no latch, an agent is not held by it, and
+ *                       HOOK_DISPATCH_READ_HOLD=off is its test seam too.
  *                  Then each repository's own hooks run.
  *   Stop           on the main thread, stop-guard.mjs from this folder is run once with the payload on its input and its refusal is
  *                  returned, whether or not a repository's settings carry a shim for it; then each repository's own other hooks.
@@ -1067,6 +1071,50 @@ function holdPlan(p) {
   return a.startsWith(root + '/') ? PLAN_TEXT : null;
 }
 
+/** The piece-of-work procedure, as a path beneath a copy of the hub: the page that says what each gate asks of a step. */
+const PROCEDURE_PAGE = 'plans/native/skills/piece-of-work/SKILL.md';
+const WHY_DRAWN = 'Why: on 1 December 2026 a page was drawn after a compaction from a read of the procedure made before it, it left out what the procedure\'s list asks of a step that edits a guard, and its run stopped at the landing.';
+/** The refusal of the write of a page before the procedure is read; `list` names each path that counts with its lines. */
+const DRAWN_TEXT = (list) => 'PROCEDURE UNREAD: a page is written with the piece-of-work procedure read whole since the session\'s last compaction, or since its start where there was none, and it has not been: '
+  + `${list}. `
+  + 'Only this write is held, and it sets no latch; reads, an agent\'s calls and every write of a file outside the plans folder pass. '
+  + 'Read the file in full, in as many Read calls as it takes, in a copy of the hub named here, and make the write again. A compaction makes the read due again. '
+  + WHY_DRAWN;
+
+/**
+ * HOLD 5b: a page is written with the piece-of-work procedure read.
+ * A write of a file under ~/.claude/plans/ on the main thread (found as `holdPlan` finds it) passes only where the session's record holds, since
+ * its last compaction (all of it where there is none), Read results that between them return every line of the procedure in a copy of the hub
+ * (`hubCopies`), counted by `readWhole` through the tail that widens (2, 8, then 32 MB) with the same rule for when the reach is settled as
+ * `holdRead` has. It sets no latch and an agent's call is never held. A record that cannot be read or holds no entry, and a hub copy that holds no
+ * procedure, leave the call through. HOOK_DISPATCH_READ_HOLD=off is the test seam that sets it aside, shared with the read hold.
+ * @returns {string|null} the refusal, or null.
+ */
+function holdDrawn(p) {
+  if (process.env.HOOK_DISPATCH_READ_HOLD === 'off') return null;
+  const tool = String(p.tool_name ?? '');
+  if (p.agent_id || !FILE_WRITES.has(tool)) return null;
+  const root = join(homedir(), '.claude', 'plans');
+  const a = absPath(p, p.tool_input?.file_path ?? p.tool_input?.notebook_path ?? '');
+  if (!a.startsWith(root + '/')) return null;
+  const file = mainTranscript(p);
+  if (!file) return null;
+  const size = (() => { try { return statSync(file).size; } catch { return -1; } })();
+  if (size < 0) return null;
+  const procedures = hubCopies(p).map((c) => join(c, PROCEDURE_PAGE)).filter((f) => existsSync(f));
+  if (!procedures.length) return null;
+  for (const mb of [2, 8, 32]) {
+    const entries = tail.tailEntries(file, mb * 1024 * 1024);
+    if (!entries.length) return null;
+    const live = entries.slice(lastCompaction(entries) + 1);
+    if (procedures.some((f) => readWhole(live, f))) return null;
+    if (lastCompaction(entries) >= 0 || size <= mb * 1024 * 1024) {
+      return DRAWN_TEXT(procedures.map((f) => `${f} (every line, ${linesOf(f)?.text} lines)`).join('; '));
+    }
+  }
+  return null;
+}
+
 /**
  * The model that serves the main thread, read from entries.
  * @returns {string|null} the id named by the newest reply of the main thread (an assistant entry with no agent id that carries
@@ -1480,7 +1528,7 @@ function holdDecision(p) {
  * @returns {string|null} the first refusal. A hold that throws is set aside, one line goes to the error output and the call passes it.
  */
 function holds(p) {
-  for (const [key, name, hold] of [['read', 'the read hold', holdRead], ['word', 'the typed word hold', holdWord], ['latch', 'the latch hold', holdLatch], ['manager', 'the manager hold', holdManager], ['plan', 'the plan file hold', holdPlan], ['eject', 'the eject hold', holdEject], ['walk', 'the walk hold', holdWalk], ['decision', 'the decision hold', holdDecision], ['runtier', 'the run tier hold', holdRunTier], ['sendtier', 'the send tier hold', holdSendTier]]) {
+  for (const [key, name, hold] of [['read', 'the read hold', holdRead], ['word', 'the typed word hold', holdWord], ['latch', 'the latch hold', holdLatch], ['manager', 'the manager hold', holdManager], ['plan', 'the plan file hold', holdPlan], ['drawn', 'the drawn page hold', holdDrawn],['eject', 'the eject hold', holdEject], ['walk', 'the walk hold', holdWalk], ['decision', 'the decision hold', holdDecision], ['runtier', 'the run tier hold', holdRunTier], ['sendtier', 'the send tier hold', holdSendTier]]) {
     try {
       if (process.env.HOOK_DISPATCH_THROW === key) throw new Error('planted fault');
       const why = hold(p);

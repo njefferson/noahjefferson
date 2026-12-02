@@ -93,7 +93,8 @@ const gaveNoMessage = (r, words) => !new RegExp(words, 'i').test(r.stderr);
 
 // ---- the read at a start: a hub copy with three planted pages, and the Read results the harness records ----
 const STANDING = ['plans/native/page.md', 'doctrine/never.md', 'doctrine/hub.md'];
-const PAGE_LINES = { 'plans/native/page.md': 4, 'doctrine/never.md': 6, 'doctrine/hub.md': 9 };
+const PROCEDURE = 'plans/native/skills/piece-of-work/SKILL.md';
+const PAGE_LINES = { 'plans/native/page.md': 4, 'doctrine/never.md': 6, 'doctrine/hub.md': 9, [PROCEDURE]: 5 };
 const pageRows = (rel) => Array.from({ length: PAGE_LINES[rel] }, (_, k) => `${rel} planted line ${k + 1}`);
 /** A copy of the hub's dispatcher files with the three standing pages planted in it, each ending in a newline. */
 function pagedHub(h, dir) {
@@ -101,6 +102,15 @@ function pagedHub(h, dir) {
   for (const rel of STANDING) { mkdirSync(join(hub, rel, '..'), { recursive: true }); writeFileSync(join(hub, rel), pageRows(rel).join('\n') + '\n'); }
   return hub;
 }
+/** A copy of the hub's dispatcher files with the three standing pages and the piece-of-work procedure planted in it. */
+function drawnHub(h, dir) {
+  const hub = pagedHub(h, dir);
+  mkdirSync(join(hub, PROCEDURE, '..'), { recursive: true });
+  writeFileSync(join(hub, PROCEDURE), pageRows(PROCEDURE).join('\n') + '\n');
+  return hub;
+}
+/** A planted world and a planted hub that holds the procedure, as `{ w, hub }`. */
+const drawnWorld = (h, dir) => ({ w: world(h), hub: drawnHub(h, dir) });
 /**
  * A Read call and its result as the harness records them: lines `from` to `to` of a page whose total the harness counts as one more than
  * its lines of text (the empty text after the final newline). `form` is 'file' for the harness's own record, 'text' for line numbers in the text only.
@@ -1375,6 +1385,99 @@ export const cases = [
         ['a write in the scratchpad outside plan mode passes', passes(scratch), said(scratch)],
         ['a repository file is still refused by the manager hold, in plan mode and outside it', held(repoOutside, /MANAGER DOES NO WORK/) && held(repoInPlan, /MANAGER DOES NO WORK/), said(repoOutside) + said(repoInPlan)],
         ['a plan file hold that throws passes the write with one line to the error output', thrown.status === 0 && thrown.stdout === '' && thrown.stderr.split('\n').filter(Boolean).length === 1 && /the plan file hold failed and let the call pass/.test(thrown.stderr), said(thrown)],
+      ]);
+    },
+  },
+  {
+    name: 'drawn page: with the three standing pages read and the procedure not, a main-thread Write and Edit of a file under the plans folder are refused in plan mode with the words that open PROCEDURE UNREAD, the planted procedure\'s path and its Why, and no latch is written',
+    guards: ['dr_hold', 'dr_no_latch'],
+    run(m, dir, h) {
+      const w = world(h);
+      const hub = drawnHub(h, dir);
+      const tr = h.transcript([typed(h, 0, 'Go.'), ...readAllThree(h, 1, hub)]);
+      const inPlan = (tool, input) => reading(w, hub, call(tool, input, tr, { permission_mode: 'plan' }));
+      const write = inPlan('Write', { file_path: w.plan, content: 'x' });
+      const edit = inPlan('Edit', { file_path: w.plan, old_string: 'a', new_string: 'b' });
+      const files = readdirSync(w.latch);
+      const lines = write.stderr.split('\n').filter(Boolean).length;
+      return h.assertAll([
+        ['a Write of a page in plan mode is refused, opening PROCEDURE UNREAD, with what is held and what lifts it', held(write, /^PROCEDURE UNREAD: .*read whole since the session's last compaction.*Only this write is held, and it sets no latch.*Read the file in full.*A compaction makes the read due again/s), said(write)],
+        ['the refusal names the planted procedure by its path with its lines', write.stderr.includes(`${hub}/${PROCEDURE} (every line, ${PAGE_LINES[PROCEDURE]} lines)`), said(write)],
+        ['the refusal ends with its Why sentence', write.stderr.trim().endsWith('and its run stopped at the landing.') && /Why: on 1 December 2026 a page was drawn after a compaction from a read of the procedure made before it/.test(write.stderr), said(write)],
+        ['an Edit of a page in plan mode is refused the same way', held(edit, /^PROCEDURE UNREAD: /), said(edit)],
+        ['no latch file is written and the refusal is one line', files.length === 0 && lines === 1, files.join(',') + lines],
+      ]);
+    },
+  },
+  {
+    name: 'drawn page: the procedure read whole in one result lets the Write of a page pass, so does a read in two results that between them return every line, and a read of part of it leaves the Write refused',
+    guards: ['dr_hold'],
+    run(m, dir, h) {
+      const w = drawnWorld(h, dir);
+      const last = PAGE_LINES[PROCEDURE] + 1;
+      const base = [typed(h, 0, 'Go.'), ...readAllThree(h, 1, w.hub)];
+      const writeWith = (extra) => reading(w.w, w.hub, call('Write', { file_path: w.w.plan, content: 'x' }, h.transcript([...base, ...extra]), { permission_mode: 'plan' }));
+      const one = writeWith(readAll(h, 10, 'pr1', w.hub, PROCEDURE));
+      const two = writeWith([...readOf(h, 10, 'pr2', join(w.hub, PROCEDURE), PROCEDURE, 1, 3), ...readOf(h, 12, 'pr3', join(w.hub, PROCEDURE), PROCEDURE, 4, last)]);
+      const part = writeWith(readOf(h, 10, 'pr4', join(w.hub, PROCEDURE), PROCEDURE, 1, 3));
+      return h.assertAll([
+        ['the procedure read in one result lets the Write pass with nothing printed', passes(one), said(one)],
+        ['the procedure read in two results that between them return every line lets the Write pass', passes(two), said(two)],
+        ['part of the procedure read leaves the Write refused', held(part, /^PROCEDURE UNREAD: /), said(part)],
+      ]);
+    },
+  },
+  {
+    name: 'drawn page: a whole read of the procedure made before a compaction does not count and the Write is refused, and a whole read made after the compaction lets it pass',
+    guards: ['dr_compaction'],
+    run(m, dir, h) {
+      const w = drawnWorld(h, dir);
+      const pre = [typed(h, 0, 'Go.'), ...readAllThree(h, 1, w.hub), ...readAll(h, 8, 'pc1', w.hub, PROCEDURE), ...compaction(h, 20), typed(h, 22, 'Carry on. Go.'), ...readAllThree(h, 30, w.hub)];
+      const writeOf = (entries) => reading(w.w, w.hub, call('Write', { file_path: w.w.plan, content: 'x' }, h.transcript(entries), { permission_mode: 'plan' }));
+      const before = writeOf(pre);
+      const after = writeOf([...pre, ...readAll(h, 40, 'pc2', w.hub, PROCEDURE)]);
+      return h.assertAll([
+        ['with a whole read before the compaction and none after it the Write is refused', held(before, /^PROCEDURE UNREAD: /), said(before)],
+        ['with a whole read after the compaction the Write passes', passes(after), said(after)],
+      ]);
+    },
+  },
+  {
+    name: 'drawn page: an agent\'s Write of a page, a main-thread Read of a page and a Write outside the plans folder are not held by it, nor is a Write with the read hold set aside or in a hub that holds no procedure',
+    guards: ['dr_agent'],
+    run(m, dir, h) {
+      const w = drawnWorld(h, dir);
+      const tr = h.transcript([typed(h, 0, 'Go.'), ...readAllThree(h, 1, w.hub)]);
+      const agent = reading(w.w, w.hub, call('Write', { file_path: w.w.plan, content: 'x' }, tr, { permission_mode: 'plan', agent_id: 'ag1' }));
+      const read = reading(w.w, w.hub, call('Read', { file_path: w.w.plan }, tr, { permission_mode: 'plan' }));
+      const outside = reading(w.w, w.hub, call('Write', { file_path: w.w.repoFile, content: 'x' }, tr, { permission_mode: 'plan' }));
+      const scratch = reading(w.w, w.hub, call('Write', { file_path: w.w.scratch, content: 'x' }, tr, { permission_mode: 'plan' }));
+      const off = w.w.run(w.hub, call('Write', { file_path: w.w.plan, content: 'x' }, tr, { permission_mode: 'plan' }));
+      const bare = pagedHub(h, dir);
+      const noProcedure = reading(w.w, bare, call('Write', { file_path: w.w.plan, content: 'x' }, h.transcript([typed(h, 0, 'Go.'), ...readAllThree(h, 1, bare)]), { permission_mode: 'plan' }));
+      return h.assertAll([
+        ['an agent\'s Write of a page passes with nothing printed', passes(agent), said(agent)],
+        ['a main-thread Read of a page passes with nothing printed', passes(read), said(read)],
+        ['a Write of a file outside the plans folder is answered with no words that open PROCEDURE UNREAD', gaveNoMessage(outside, '^PROCEDURE UNREAD'), said(outside)],
+        ['a Write in the scratchpad passes with nothing printed', passes(scratch), said(scratch)],
+        ['with the read hold set aside the Write of a page passes', passes(off), said(off)],
+        ['in a hub that holds no procedure file the Write of a page passes', passes(noProcedure), said(noProcedure)],
+      ]);
+    },
+  },
+  {
+    name: 'drawn page: a drawn page hold that throws passes the Write with one line to the error output that names the drawn page hold',
+    guards: [],
+    run(m, dir, h) {
+      const w = drawnWorld(h, dir);
+      const tr = h.transcript([typed(h, 0, 'Go.'), ...readAllThree(h, 1, w.hub)]);
+      const payload = call('Write', { file_path: w.w.plan, content: 'x' }, tr, { permission_mode: 'plan' });
+      const plain = reading(w.w, w.hub, payload);
+      const thrown = w.w.run(w.hub, payload, { HOOK_DISPATCH_READ_HOLD: 'on', HOOK_DISPATCH_THROW: 'drawn' });
+      const lines = thrown.stderr.split('\n').filter(Boolean);
+      return h.assertAll([
+        ['without the fault the Write is refused by the drawn page hold', held(plain, /^PROCEDURE UNREAD: /), said(plain)],
+        ['with the fault the Write passes, and one line says the drawn page hold failed', thrown.status === 0 && thrown.stdout === '' && lines.length === 1 && /the drawn page hold failed and let the call pass/.test(lines[0]), said(thrown)],
       ]);
     },
   },
@@ -2720,6 +2823,10 @@ export const plants = {
   pl_agent: ['  if (p.agent_id || !FILE_WRITES.has(tool)) return null;\n  const mode', '  if (!FILE_WRITES.has(tool)) return null;\n  const mode', 'hook-dispatch.mjs'],
   pl_why: ['  + WHY_PLAN\n', '', 'hook-dispatch.mjs'],
   pl_scope: ["  return a.startsWith(root + '/') ? PLAN_TEXT : null;", '  return PLAN_TEXT;', 'hook-dispatch.mjs'],
+  dr_hold: ['    if (lastCompaction(entries) >= 0 || size <= mb * 1024 * 1024) {\n      return DRAWN_TEXT(', '    if (false) {\n      return DRAWN_TEXT(', 'hook-dispatch.mjs'],
+  dr_compaction: ['    const live = entries.slice(lastCompaction(entries) + 1);\n    if (procedures.some', '    const live = entries;\n    if (procedures.some', 'hook-dispatch.mjs'],
+  dr_agent: ['  if (p.agent_id || !FILE_WRITES.has(tool)) return null;\n  const root', '  if (!FILE_WRITES.has(tool)) return null;\n  const root', 'hook-dispatch.mjs'],
+  dr_no_latch: ['    if (lastCompaction(entries) >= 0 || size <= mb * 1024 * 1024) {\n      return DRAWN_TEXT(', "    if (lastCompaction(entries) >= 0 || size <= mb * 1024 * 1024) {\n      latchAfter(p, 'planted drawn page refusal');\n      return DRAWN_TEXT(", 'hook-dispatch.mjs'],
   rt_hold: ["  if (!id || !isTopTier(id)) return null;\n  return tierRefusal('RUN WAITS", "  return null;\n  return tierRefusal('RUN WAITS", 'hook-dispatch.mjs'],
   rt_agent: ["  if (p.agent_id || !NEW_STARTS.has(String(p.tool_name ?? ''))) return null;\n  const id", "  if (!NEW_STARTS.has(String(p.tool_name ?? ''))) return null;\n  const id", 'hook-dispatch.mjs'],
   rt_command: ["const m = /Set model to[^`]*`([^`]*)`/.exec(tail.textOf(e));", 'const m = null;', 'hook-dispatch.mjs'],

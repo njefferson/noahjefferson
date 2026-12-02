@@ -1,0 +1,3 @@
+Q-HUB-665: The read hold's refusal says the standing pages are read in the hub's copy or in a checkout of the hub, and in a session launched in the hub's own checkout a read made in that checkout does not count. The copies that count leave out the launch folder where it has settings of its own, which the hub's checkout has. On 1 December 2026, after a compaction, a session read the three standing pages whole in its own checkout, was refused, and read all 2,176 lines again in the installed copy.
+
+Fix in: `hook-dispatch.mjs`. The refusal of the read hold and the line printed at a start name each path whose read lifts the hold, so that no session is told a checkout counts where its own does not, and no copy is added to those that count.
