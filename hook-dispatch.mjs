@@ -8,7 +8,8 @@
  *   PreToolUse     the choice popup (AskUserQuestion) is refused in every repository; push-guard.mjs, from this folder, judges the call
  *                  and its refusal is returned (the check before a push is always on); a tool that is not a read is refused when the
  *                  push guard did not run cleanly; then five holds, in this order, each wrapped so that an error inside it passes
- *                  the call and prints one line to the error output, and none of them refusing a read of the main thread (READS; an agent
+ *                  the call and prints one line to the error output, and none of them refusing a read of the main thread (READS) but the
+ *                  connector hold, which refuses a read through a connector unless it was handed over, as the connector hold says; an agent
  *                  that is held after a refusal is refused its reads too, as the latch hold of an agent says):
  *                    0. the read at a start (holdRead): after a start, a clear or a compaction the main thread may only read until the
  *                       short page, doctrine/never.md and doctrine/hub.md have each been read whole, in the hub's copy or in a checkout of
@@ -73,6 +74,21 @@
  *                       names no page, or the page holds no such part, only a write in the scratchpad passes, and the words say which it was. The words
  *                       open WRITE OUTSIDE THE PAGE'S FILES and say that nothing lifts it for the agent. A git command is not judged by it, nor is a
  *                       call of the main thread.
+ *                  the connector hold (key `connector`, directly after the page's files hold): a call of a connector's tool, a tool named mcp__ and its
+ *                       server's name and `__` and its own name, by the main thread or by an agent. The servers claude-code-remote, ccd_session and github are
+ *                       the session's own and are not judged (what reaches GitHub is the push guard's). A tool that does not read is refused, with words that
+ *                       open CONNECTOR WRITE, name the tool and say that a session writes nothing through a connector and that nothing in a session lifts it:
+ *                       the act is made in that service by a person. A tool reads where its name opens or ends with get, list, search, read, describe, status or
+ *                       count, as the old plan guard read it. A read through the Drive connector is judged as the Drive guard judged it before 12 November 2026
+ *                       (`driveRead`, with its words): a listing of recent files, a search of the whole Drive's text and a search whose clauses use or, not or
+ *                       != are refused; a search passes only where each folder it names is in an index of handed-over files (tools/owner-images.json) or was
+ *                       returned by an earlier call of the session, or each title it names is a whole phrase of the newest typed message; a read by id passes
+ *                       only for an id in the index or one a result of the session returned. A read through any other connector is refused for an agent, and
+ *                       for the main thread passes only where the newest typed message names what is read: mail, email, inbox or gmail for a server whose
+ *                       name holds mail; calendar, event or meeting for one whose name holds calendar; doc or docs for one whose name holds doc; and for any
+ *                       other, its server's name. Those refusals open CONNECTOR READ, and say that what is read through a connector is what was handed over and
+ *                       that a typed message that asks for it lifts this for the main thread. It sets no latch for the main thread; a refusal of an agent's call
+ *                       writes that agent's latch.
  *                  the send hold (key `send`, directly before the run tier hold): on the main thread a call of Agent or Task and a launch of a Workflow
  *                       pass only as a walk (`isWalkSend`), as the hub's run script launched for a page that stands as it was approved, or as a worker or
  *                       a checker sent the path of such a page, the word step and a number, whatever model serves; the tier of the thread and the order of
@@ -1185,6 +1201,114 @@ function holdFiles(p) {
     + 'Nothing lifts this for the agent: the step ends, and the page is changed at the button.';
 }
 
+// ---- the connector hold: a connector's tool is named mcp__<server>__<name>; the servers of the session's own are no connectors ----
+const OWN_SERVERS = /^(?:claude-code-remote|ccd_session|github)$/i;
+const CONNECTOR_VERBS = '(?:get|list|search|read|describe|status|count)';
+const WHY_CONNECTOR = 'Why: a connector reaches an account that is a person\'s own, and what is sent, shared, moved or deleted through it is out of the session\'s reach to take back, so the session reads only what was handed over and the act is made in that service by a person. ';
+const CONNECTOR_WRITE_TEXT = (tool) => `CONNECTOR WRITE: ${tool} is refused for the main thread and for every agent, because it does not read. A session writes, sends, shares, moves, labels, trashes or deletes nothing through a connector, and nothing in a session lifts this: the act is made in that service by a person. `
+  + WHY_CONNECTOR.trimEnd();
+const CONNECTOR_READ_TEXT = (tool, words) => `CONNECTOR READ: ${tool} reads through a connector, and it is refused ${words ? 'for the main thread, because the newest typed message does not name what it reads' : 'for an agent'}. What is read through a connector is what was handed over. `
+  + (words ? `A typed message that names ${words.map((w) => `"${w}"`).join(', ')} lifts this for the main thread. ` : 'An agent reads nothing through a connector, and nothing lifts this for it. ')
+  + WHY_CONNECTOR.trimEnd();
+const DRIVE_LIST_TEXT = 'Listing recent Drive files is a search of the whole Drive, and it is refused (LESSONS §369).';
+const DRIVE_FULLTEXT_TEXT = 'A fullText Drive search reads the whole Drive, and it is refused (LESSONS §369).';
+const DRIVE_AND_TEXT = 'A Drive search may only AND its clauses: or, not and != can widen a scoped search to the whole Drive, and they are refused (LESSONS §369).';
+const DRIVE_SCOPE_TEXT = 'A Drive search must be scoped to a folder in tools/owner-images.json or one already listed this session, '
+  + 'or to an exact title = \'…\' named in the newest typed message. Never search for more (LESSONS §369).';
+
+/** The server and the tool's own name of a connector call, or null where the tool is not named mcp__<server>__<name>. */
+function connectorParts(tool) {
+  const m = /^mcp__(.+?)__(.+)$/.exec(tool);
+  return m ? { server: m[1], name: m[2] } : null;
+}
+
+/** Does a connector's tool read? The verb opens or ends its name, as the old plan guard read it: get, list, search, read, describe, status or count. */
+function connectorReads(name) {
+  return new RegExp(`^${CONNECTOR_VERBS}(_|$)`).test(name) || new RegExp(`(^|_)${CONNECTOR_VERBS}$`).test(name);
+}
+
+/** The words of a typed message that name what a connector reads: by the server's name, mail, calendar and docs having words of their own. */
+function connectorWords(server) {
+  const s = server.toLowerCase();
+  if (s.includes('mail')) return ['mail', 'email', 'inbox', 'gmail'];
+  if (s.includes('calendar')) return ['calendar', 'event', 'meeting'];
+  if (s.includes('doc')) return ['doc', 'docs'];
+  return [s];
+}
+
+/** Does a text hold a word as a whole word, whatever its case; an underscore or a hyphen in the word stands for either or a space. */
+const namedIn = (word, text) => new RegExp(`(?:^|[^a-z0-9])${esc(word).replace(/[_-]/g, '[ _-]')}(?:$|[^a-z0-9])`, 'i').test(String(text));
+
+/** Every folder and file id in any repository's index of handed-over files (tools/owner-images.json) at the launch folder or directly beneath it. */
+function driveIndexIds(root) {
+  const ids = new Set();
+  let dirs = [root];
+  try { dirs = [root, ...readdirSync(root).map((d) => join(root, d))]; } catch { /* unreadable root */ }
+  for (const d of dirs) {
+    const f = join(d, 'tools', 'owner-images.json');
+    if (!existsSync(f)) continue;
+    try {
+      const j = JSON.parse(readFileSync(f, 'utf8'));
+      for (const x of j.folders ?? []) if (x?.id) ids.add(x.id);
+      for (const x of j.files ?? []) if (x?.id) ids.add(x.id);
+    } catch { /* a malformed index adds nothing */ }
+  }
+  return ids;
+}
+
+/**
+ * A read through the Drive connector, judged as the Drive guard judged it before 12 November 2026: a listing of recent files and a search of the
+ * whole Drive's text are refused; a search passes only where every clause is joined by and, and every folder it names is in an index of handed-over
+ * files or was returned by an earlier call of the session, or every title it names is a whole phrase of the newest typed message; a read by id passes
+ * only for an id in the index or one a result of the session returned.
+ * @returns {string|null} the refusal, or null.
+ */
+function driveRead(p, name) {
+  if (name === 'list_recent_files') return DRIVE_LIST_TEXT;
+  const entries = tail.tailEntries(String(p.transcript_path || mainTranscript(p)));
+  // Seen means returned by Drive: a successful Drive result, never a refusal quoting the id back, and never an id the session echoed through Bash.
+  const seen = tail.seenInResults(entries, /Google_Drive/);
+  const ids = driveIndexIds(resolve(process.env.CLAUDE_PROJECT_DIR || p.cwd || process.cwd()));
+  const known = (id) => ids.has(id) || (id.length >= 10 && seen.includes(id));
+  if (name === 'search_files') {
+    const q = String(p.tool_input?.query ?? '');
+    if (/fullText/i.test(q)) return DRIVE_FULLTEXT_TEXT;
+    // One scoped clause proves nothing about the rest of the query: a query is a pure AND of clauses, so or, not and != outside quotes are refused.
+    const bare = q.replace(/'(?:[^'\\]|\\.)*'/g, "''");
+    if (/\bor\b|\bnot\b|!=/i.test(bare)) return DRIVE_AND_TEXT;
+    const parents = [...q.matchAll(/parentId\s*=\s*'([^']+)'/g)].map((m) => m[1]).filter((id) => id !== 'root');
+    const titles = [...q.matchAll(/title\s*=\s*'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1].replace(/\\'/g, "'"));
+    const said = lastTyped(p).toLowerCase();
+    // A title that was named: a whole phrase in the message, never a fragment of a word.
+    const named = (t) => t.trim().length >= 3 && new RegExp(`(?:^|[^a-z0-9])${esc(t.toLowerCase())}(?:$|[^a-z0-9])`).test(said);
+    if (parents.length && parents.every(known)) return null;
+    if (titles.length && titles.every(named)) return null;
+    return DRIVE_SCOPE_TEXT;
+  }
+  const id = String(p.tool_input?.fileId ?? '');
+  if (id && !known(id)) return `Drive file ${id} is neither in the index of handed-over files nor returned by any listing this session.`;
+  return null;
+}
+
+/**
+ * HOOK `connector`: a call of a connector's tool, by the main thread or by an agent.
+ * @returns {string|null} the refusal, or null. A tool of the session's own servers is not judged. A tool that does not read is refused. A read through
+ *   the Drive connector is judged by `driveRead`; a read through another connector is refused for an agent, and for the main thread unless the newest
+ *   typed message names what is read. No latch is written for the main thread; a refusal of an agent's call writes that agent's latch.
+ */
+function holdConnector(p) {
+  const parts = connectorParts(String(p.tool_name ?? ''));
+  if (!parts) return null;
+  if (OWN_SERVERS.test(parts.server)) return null;
+  const name = parts.name.toLowerCase();
+  if (!connectorReads(name)) return CONNECTOR_WRITE_TEXT(p.tool_name);
+  if (/drive/i.test(parts.server)) return driveRead(p, name);
+  if (p.agent_id) return CONNECTOR_READ_TEXT(p.tool_name, null);
+  const words = connectorWords(parts.server);
+  if (words.some((w) => namedIn(w, lastTyped(p)))) return null;
+  return CONNECTOR_READ_TEXT(p.tool_name, words);
+}
+
 /**
  * The page a launch of the hub's run script is for: the call's `args.page`, where `scriptPath` is the launch folder's run script or the installed
  * one, or `script` is the installed one's text. The tier and the mode of the run are the run tier hold's, and are no part of this reading.
@@ -2167,7 +2291,7 @@ function holdDecision(p) {
  * @returns {string|null} the first refusal. A hold that throws is set aside, one line goes to the error output and the call passes it.
  */
 function holds(p) {
-  for (const [key, name, hold] of [['read', 'the read hold', holdRead], ['word', 'the typed word hold', holdWord], ['latch', 'the latch hold', holdLatch], ['cd', 'the change of directory hold', holdCd], ['files', 'the page\'s files hold', holdFiles], ['manager', 'the manager hold', holdManager], ['readers', 'the readers hold', holdReaders], ['plan', 'the plan file hold', holdPlan], ['drawn', 'the drawn page hold', holdDrawn],['eject', 'the eject hold', holdEject], ['walk', 'the walk hold', holdWalk], ['decision', 'the decision hold', holdDecision], ['send', 'the send hold', holdSend], ['runtier', 'the run tier hold', holdRunTier], ['sendtier', 'the send tier hold', holdSendTier]]) {
+  for (const [key, name, hold] of [['read', 'the read hold', holdRead], ['word', 'the typed word hold', holdWord], ['latch', 'the latch hold', holdLatch], ['cd', 'the change of directory hold', holdCd], ['files', 'the page\'s files hold', holdFiles], ['connector', 'the connector hold', holdConnector], ['manager', 'the manager hold', holdManager], ['readers', 'the readers hold', holdReaders], ['plan', 'the plan file hold', holdPlan], ['drawn', 'the drawn page hold', holdDrawn],['eject', 'the eject hold', holdEject], ['walk', 'the walk hold', holdWalk], ['decision', 'the decision hold', holdDecision], ['send', 'the send hold', holdSend], ['runtier', 'the run tier hold', holdRunTier], ['sendtier', 'the send tier hold', holdSendTier]]) {
     try {
       if (process.env.HOOK_DISPATCH_THROW === key) throw new Error('planted fault');
       const why = hold(p);

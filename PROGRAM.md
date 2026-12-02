@@ -7839,7 +7839,9 @@ Depends: none.
 
 ### P-710. Q-HUB-656: Nothing holds a connector
 
-Repository: hub. Goal: 6. State: open. Plan: none.
+Repository: hub. Goal: 6. State: done. Plan: none.
+
+Done: A call of a connector's tool that does not read is refused for the main thread and for every agent, the Drive connector's reads are judged as its guard judged them before 12 November 2026, and a read through any other connector is refused for an agent and passes for the main thread only where the newest typed message names it, with a case in a planted repository of an app started alone.
 
 Acceptance: A call of a connector's tool that writes, sends, shares, trashes or deletes is refused for the main thread and for every agent, a read passes only of what was handed over, each has a case and a planted failure, the refusal says what it holds and what lifts it, and the same holds in a session started in an app's repository alone.
 

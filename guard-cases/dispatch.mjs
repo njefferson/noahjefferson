@@ -3471,6 +3471,143 @@ export const cases = [
       ]);
     },
   },
+  {
+    name: 'connectors: a connector\'s tool that does not read is refused with the words for the main thread and for an agent, whatever was typed, and no latch is written for the main thread',
+    guards: ['cn_listed', 'cn_write'],
+    run(m, dir, h) {
+      const w = world(h);
+      const tools = ['mcp__Gmail__send_message', 'mcp__Google_Calendar__create_event', 'mcp__Google_Drive__trash_file', 'mcp__Claude_Docs__update'];
+      const rows = [];
+      for (const [k, text] of ['Go.', 'Send the mail and move the event. Go.'].entries()) {
+        const tr = h.transcript([typed(h, 0, text)]);
+        tools.forEach((tool, i) => {
+          const main = w.run(dir, call(tool, {}, tr));
+          const agent = w.run(dir, call(tool, {}, tr, { agent_id: `cn-w-${k}-${i}` }));
+          const words = (r) => held(r, /^CONNECTOR WRITE: /) && r.stderr.includes(tool) && /a person\./.test(r.stderr) && /nothing in a session lifts this/.test(r.stderr) && /Why: /.test(r.stderr);
+          rows.push([`${tool} under "${text}" is refused for the main thread with the words`, words(main), said(main)],
+            [`${tool} under "${text}" is refused for an agent with the words`, words(agent), said(agent)]);
+        });
+      }
+      rows.push(['no latch was written for the main thread', !readdirSync(w.latch).includes('dp-session.json'), readdirSync(w.latch).join(',')]);
+      return h.assertAll(rows);
+    },
+  },
+  {
+    name: 'connectors: the tools of the session\'s own servers pass this hold for the main thread and for an agent',
+    guards: ['cn_own'],
+    run(m, dir, h) {
+      const w = world(h);
+      const tr = h.transcript([typed(h, 0, 'Go.')]);
+      const tools = ['mcp__claude-code-remote__send_later', 'mcp__ccd_session__spawn_task'];
+      const rows = tools.flatMap((tool, i) => {
+        const main = w.run(dir, call(tool, {}, tr));
+        const agent = w.run(dir, call(tool, {}, tr, { agent_id: `cn-o-${i}` }));
+        return [[`${tool} passes for the main thread`, passes(main), said(main)], [`${tool} passes for an agent`, passes(agent), said(agent)]];
+      });
+      return h.assertAll(rows);
+    },
+  },
+  {
+    name: 'connectors: a read through a connector other than Drive is refused for an agent under every message, and for the main thread unless the newest typed message names what is read',
+    guards: ['cn_agent_read', 'cn_named'],
+    run(m, dir, h) {
+      const w = world(h);
+      const under = (text) => h.transcript([typed(h, 0, text)]);
+      const mainRead = (tool, text) => w.run(dir, call(tool, {}, under(text)));
+      let n = 0;
+      const agentRead = (tool, text) => w.run(dir, call(tool, {}, under(text), { agent_id: `cn-r-${n++}` }));
+      const readRefusal = (r) => held(r, /^CONNECTOR READ: /) && /what was handed over/.test(r.stderr) && /Why: /.test(r.stderr);
+      const goes = mainRead('mcp__Gmail__search_threads', 'Go.');
+      const mail = mainRead('mcp__Gmail__search_threads', 'Look in my mail for the invoice. Go.');
+      const gmail = mainRead('mcp__Gmail__get_thread', 'Open it in Gmail. Go.');
+      const inbox = mainRead('mcp__Gmail__list_labels', 'What is in the inbox? Go.');
+      const calOnly = mainRead('mcp__Google_Calendar__list_events', 'Look in my mail. Go.');
+      const calendar = mainRead('mcp__Google_Calendar__list_events', 'What is on the calendar tomorrow? Go.');
+      const meeting = mainRead('mcp__Google_Calendar__get_event', 'When is the meeting? Go.');
+      const docNo = mainRead('mcp__Claude_Docs__read', 'Go.');
+      const docYes = mainRead('mcp__Claude_Docs__read', 'Open the docs. Go.');
+      const planted = mainRead('mcp__planted_service__list_things', 'Go.');
+      const plantedYes = mainRead('mcp__planted_service__list_things', 'List what planted service holds. Go.');
+      const partWord = mainRead('mcp__Gmail__search_threads', 'The mailbox is full. Go.');
+      const agentGo = agentRead('mcp__Gmail__search_threads', 'Go.');
+      const agentMail = agentRead('mcp__Gmail__search_threads', 'Look in my mail for the invoice. Go.');
+      const agentCal = agentRead('mcp__Google_Calendar__list_events', 'What is on the calendar tomorrow? Go.');
+      return h.assertAll([
+        ['a Gmail search under the word Go is refused with the words and what lifts it', readRefusal(goes) && /"mail"/.test(goes.stderr), said(goes)],
+        ['a Gmail search passes where the newest typed message holds the word mail', passes(mail), said(mail)],
+        ['the word gmail and the word inbox each name a mail connector\'s read', passes(gmail) && passes(inbox), said(gmail) + said(inbox)],
+        ['a calendar read under a message that names mail is refused, and under the word calendar or meeting passes', readRefusal(calOnly) && passes(calendar) && passes(meeting), said(calOnly) + said(calendar) + said(meeting)],
+        ['a docs read is refused under Go and passes under the word docs', readRefusal(docNo) && passes(docYes), said(docNo) + said(docYes)],
+        ['a connector of another name passes only where the server\'s name is typed', readRefusal(planted) && passes(plantedYes), said(planted) + said(plantedYes)],
+        ['a word that only holds the word is no naming of it', readRefusal(partWord), said(partWord)],
+        ['an agent\'s read is refused under Go, under a message that names mail and under one that names the calendar', [agentGo, agentMail, agentCal].every(readRefusal) && /for an agent/.test(agentMail.stderr), said(agentGo) + said(agentMail) + said(agentCal)],
+      ]);
+    },
+  },
+  {
+    name: 'connectors: a read through the Drive connector is judged as the Drive guard judged it: no listing of recent files, no search of the whole Drive\'s text, no or, not or !=, a folder only from the index or an earlier call, a title only where the newest typed message names it, a read by id only for a known id',
+    guards: ['cn_drive_list', 'cn_drive_full', 'cn_drive_and', 'cn_drive_scope', 'cn_drive_title', 'cn_drive_id', 'cn_drive_seen', 'cn_drive_tools'],
+    run(m, dir, h) {
+      const w = world(h);
+      mkdirSync(join(w.launch, 'tools'), { recursive: true });
+      writeFileSync(join(w.launch, 'tools', 'owner-images.json'), JSON.stringify({ folders: [{ id: 'folder-handed-over-planted' }], files: [{ id: 'file-handed-over-planted' }] }));
+      const tr = h.transcript([typed(h, 0, 'Open the folder titled Studio Shots. Go.'),
+        h.tool(1, 'dr-1', 'mcp__Google_Drive__search_files', { query: 'parentId = \'folder-handed-over-planted\'' }),
+        h.result(2, 'dr-1', '{"files":[{"id":"listed-file-planted-one","title":"a"}]}'),
+        h.tool(3, 'dr-2', 'Bash', { command: 'echo echoed-file-planted-one' }), h.result(4, 'dr-2', 'echoed-file-planted-one')]);
+      const drive = (op, input, extra = {}) => w.run(dir, call(`mcp__Google_Drive__${op}`, input, tr, extra));
+      const list = drive('list_recent_files', {});
+      const full = drive('search_files', { query: 'fullText contains \'invoice\'' });
+      const orClause = drive('search_files', { query: 'parentId = \'folder-handed-over-planted\' or mimeType contains \'image/\'' });
+      const notClause = drive('search_files', { query: 'parentId = \'folder-handed-over-planted\' and not mimeType = \'x\'' });
+      const scoped = drive('search_files', { query: 'parentId = \'folder-handed-over-planted\' and mimeType contains \'image/\'' });
+      const scopedByListing = drive('search_files', { query: 'parentId = \'listed-file-planted-one\'' });
+      const unscoped = drive('search_files', { query: 'parentId = \'folder-never-seen-planted\'' });
+      const titled = drive('search_files', { query: 'title = \'Studio Shots\'' });
+      const otherTitle = drive('search_files', { query: 'title = \'Tax Returns\'' });
+      const fragment = drive('search_files', { query: 'title = \'io\'' });
+      const readIndexed = drive('get_file_metadata', { fileId: 'file-handed-over-planted' });
+      const readListed = drive('read_file_content', { fileId: 'listed-file-planted-one' });
+      const readStranger = drive('read_file_content', { fileId: 'file-never-seen-planted' });
+      const readEchoed = drive('read_file_content', { fileId: 'echoed-file-planted-one' });
+      const agentList = drive('list_recent_files', {}, { agent_id: 'cn-d-1' });
+      const agentRead = drive('read_file_content', { fileId: 'listed-file-planted-one' }, { agent_id: 'cn-d-2' });
+      return h.assertAll([
+        ['a listing of recent files is refused with its words', held(list, /^Listing recent Drive files is a search of the whole Drive/), said(list)],
+        ['a fullText search is refused with its words', held(full, /^A fullText Drive search reads the whole Drive/), said(full)],
+        ['an or and a not each refuse a scoped search with the words that clauses are joined by and', held(orClause, /^A Drive search may only AND its clauses/) && held(notClause, /^A Drive search may only AND its clauses/), said(orClause) + said(notClause)],
+        ['a search scoped to a folder in the index passes, and so does one scoped to a folder an earlier call returned', passes(scoped) && passes(scopedByListing), said(scoped) + said(scopedByListing)],
+        ['a search scoped to a folder neither in the index nor returned is refused with the scope words', held(unscoped, /^A Drive search must be scoped to a folder in tools\/owner-images\.json/), said(unscoped)],
+        ['a title the newest typed message names passes, another title and a fragment of a word are refused', passes(titled) && held(otherTitle, /^A Drive search must be scoped/) && held(fragment, /^A Drive search must be scoped/), said(titled) + said(otherTitle) + said(fragment)],
+        ['a read by an id of the index and by an id an earlier call returned passes', passes(readIndexed) && passes(readListed), said(readIndexed) + said(readListed)],
+        ['a read by an id that is in neither, and by one only echoed through Bash, is refused with the words', held(readStranger, /^Drive file file-never-seen-planted is neither in the index of handed-over files nor returned/) && held(readEchoed, /^Drive file echoed-file-planted-one is neither/), said(readStranger) + said(readEchoed)],
+        ['an agent\'s listing is refused and its read of a returned id passes, as the main thread\'s do', held(agentList, /^Listing recent Drive files/) && passes(agentRead), said(agentList) + said(agentRead)],
+      ]);
+    },
+  },
+  {
+    name: 'connectors: in a launch folder that is an app\'s repository alone, with the dispatcher run from a planted copy of the hub, a mail connector\'s send is refused the same way for the main thread and for an agent',
+    guards: ['cn_write'],
+    run(m, dir, h) {
+      const parent = h.tmp('dp-parent-');
+      const app = planted(h, {}, 'app', parent);
+      const hub = hubCopy(h, dir);
+      const home = h.tmp('dp-home-');
+      const latch = h.tmp('dp-latch-');
+      const tr = h.transcript([typed(h, 0, 'Do the next thing. Go.')]);
+      const run = (payload) => disp(h, hub, 'PreToolUse', { session_id: 'dp-alone', ...payload }, { launch: app.repo, env: { HOME: home, REFUSAL_LATCH_DIR: latch } });
+      const main = run(call('mcp__Gmail__send_message', {}, tr));
+      const agent = run(call('mcp__Gmail__send_message', {}, tr, { agent_id: 'cn-app-1' }));
+      const read = run(call('mcp__Gmail__search_threads', {}, tr, { agent_id: 'cn-app-2' }));
+      const own = run(call('mcp__ccd_session__spawn_task', {}, tr));
+      return h.assertAll([
+        ['the main thread\'s send is refused with the words', held(main, /^CONNECTOR WRITE: mcp__Gmail__send_message /), said(main)],
+        ['an agent\'s send is refused with the same words', held(agent, /^CONNECTOR WRITE: mcp__Gmail__send_message /), said(agent)],
+        ['an agent\'s read is refused with the read words', held(read, /^CONNECTOR READ: /), said(read)],
+        ['a tool of the session\'s own servers passes', passes(own), said(own)],
+      ]);
+    },
+  },
 ];
 
 export const plants = {
@@ -3764,4 +3901,17 @@ export const plants = {
   bf_before: ['r.text && !r.tool && r.at > wrote && r.at < goAt', 'r.text && !r.tool && r.at > wrote', 'hook-dispatch.mjs'],
   bf_tool: ['r.text && !r.tool && r.at > wrote && r.at < goAt', 'r.text && r.at > wrote && r.at < goAt', 'hook-dispatch.mjs'],
   nw_refuse: ["  if (tool === 'Bash' && String(p?.tool_input?.command ?? '').trim() === pull) return 0;\n  return 2;\n}", "  if (tool === 'Bash' && String(p?.tool_input?.command ?? '').trim() === pull) return 0;\n  return 0;\n}", 'hook-dispatch.mjs'],
+  cn_listed: ["['connector', 'the connector hold', holdConnector], ", '', 'hook-dispatch.mjs'],
+  cn_write: ['  if (!connectorReads(name)) return CONNECTOR_WRITE_TEXT(p.tool_name);\n', '  void 0;\n', 'hook-dispatch.mjs'],
+  cn_own: ['  if (OWN_SERVERS.test(parts.server)) return null;\n', '  void 0;\n', 'hook-dispatch.mjs'],
+  cn_agent_read: ['  if (p.agent_id) return CONNECTOR_READ_TEXT(p.tool_name, null);\n', '  void 0;\n', 'hook-dispatch.mjs'],
+  cn_named: ['  if (words.some((w) => namedIn(w, lastTyped(p)))) return null;\n', '  void 0;\n', 'hook-dispatch.mjs'],
+  cn_drive_list: ["  if (name === 'list_recent_files') return DRIVE_LIST_TEXT;\n", '  void 0;\n', 'hook-dispatch.mjs'],
+  cn_drive_full: ['    if (/fullText/i.test(q)) return DRIVE_FULLTEXT_TEXT;\n', '    void 0;\n', 'hook-dispatch.mjs'],
+  cn_drive_and: ['    if (/\\bor\\b|\\bnot\\b|!=/i.test(bare)) return DRIVE_AND_TEXT;\n', '    void 0;\n', 'hook-dispatch.mjs'],
+  cn_drive_scope: ['    if (parents.length && parents.every(known)) return null;\n', '    if (parents.length) return null;\n', 'hook-dispatch.mjs'],
+  cn_drive_title: ['    if (titles.length && titles.every(named)) return null;\n', '    if (titles.length) return null;\n', 'hook-dispatch.mjs'],
+  cn_drive_id: ['  if (id && !known(id)) return `Drive file ${id} is neither', '  if (false) return `Drive file ${id} is neither', 'hook-dispatch.mjs'],
+  cn_drive_seen: ['(id.length >= 10 && seen.includes(id))', '(id.length >= 10)', 'hook-dispatch.mjs'],
+  cn_drive_tools: ['tail.seenInResults(entries, /Google_Drive/)', 'tail.seenInResults(entries)', 'hook-dispatch.mjs'],
 };

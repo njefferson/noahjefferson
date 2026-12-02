@@ -4,12 +4,11 @@ This page is made from `PROGRAM.md` by the list's own tool, `node program.mjs st
 
 ## Next
 
-7. What comes back first of what was retired on 12 November 2026, the tier told taken first. P-710 open.
+8. The integration of the hub into each app, Jefferson Photography Studio and Quietkeep first, and the apps' side. P-721 open, P-722 open, P-22 open, P-635 open, P-656 open.
 
 ## Open, in order
 
 - 5. Two settings outside the hub that bear on secrets and on the network, each put as an exact need. P-657 open, P-658 open.
-- 7. What comes back first of what was retired on 12 November 2026, the tier told taken first. P-710 open.
 - 8. The integration of the hub into each app, Jefferson Photography Studio and Quietkeep first, and the apps' side. P-721 open, P-722 open, P-22 open, P-635 open, P-656 open.
 - 9. The run script sends together the steps that share no file, and puts right what a checker named. P-645 open, P-648 open, P-649 open.
 - 10. Part 3, a step put right without a new signature. P-628 open, P-653 open, P-723 open.
@@ -36,6 +35,7 @@ This page is made from `PROGRAM.md` by the list's own tool, `node program.mjs st
 - 3. Part 5, the typed messages whole after a compaction.
 - 4. Where the work stands, kept in this list and told at the end of every run.
 - 6. Part 6, the requirements on a live page.
+- 7. What comes back first of what was retired on 12 November 2026, the tier told taken first.
 
 ## What waits on the owner
 
