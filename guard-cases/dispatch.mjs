@@ -3173,6 +3173,191 @@ export const cases = [
       ]);
     },
   },
+  {
+    name: 'nobody watching: a start of source startup or resume whose record holds one launch with no notice prints one line that opens RUN WITH NO END, with the launch\'s id, its words and its California time, after the lines the start prints today; with the notice in the record, at a compaction, at an agent\'s start and with no launch it prints none',
+    guards: ['nw_run_line'],
+    run(m, dir, h) {
+      const tmpRoot = h.tmp('dp-tmp-');
+      const env = { env: { TMPDIR: tmpRoot, TIER_RECORD_DIR: h.tmp('dp-tier-') } };
+      const notice = (s, id) => ({ type: 'user', timestamp: h.ts(s), message: { role: 'user', content: `<task-notification>\n<task-id>${id}</task-id>\n<status>completed</status>\n</task-notification>` } });
+      const launch = [typed(h, 0, 'Go.'), h.tool(1, 'tu-run', 'Agent', { prompt: 'x', description: 'Run the planted steps of the page' }), h.result(2, 'tu-run', 'Async agent launched in background. Task ID: run-one. You will be notified.')];
+      const start = (source, entries, extra = {}) => disp(h, dir, 'SessionStart', { source, transcript_path: h.transcript(entries), session_id: 'dp-session', ...extra }, env);
+      const lineOf = (r) => r.stdout.split('\n').filter((l) => l.startsWith('RUN WITH NO END: '));
+      const resume = start('resume', launch);
+      const startup = start('startup', launch);
+      const back = start('resume', [...launch, notice(3, 'run-one')]);
+      const compact = start('compact', launch);
+      const agent = start('startup', launch, { agent_id: 'a1' });
+      const none = start('resume', [typed(h, 0, 'Go.')]);
+      const rows = resume.stdout.split('\n').filter(Boolean);
+      return h.assertAll([
+        ['a resume with one launch and no notice prints one line that opens RUN WITH NO END', resume.status === 0 && lineOf(resume).length === 1, said(resume)],
+        ['the line holds the launch\'s id, the first words of what the call said, and the time of the launch in California time', /run-one/.test(lineOf(resume)[0] ?? '') && /Run the planted steps of the page/.test(lineOf(resume)[0] ?? '') && /Oct 1, 05:00 California time/.test(lineOf(resume)[0] ?? ''), lineOf(resume)[0] ?? said(resume)],
+        ['the line says that a start of this kind follows a restart, that the run\'s reports are read and that the run is launched again from the step after the last that ended', /follows a restart of the session's process, which ends every process it launched/.test(lineOf(resume)[0] ?? '') && /reports are read/.test(lineOf(resume)[0] ?? '') && /launched again from the step after the last that ended/.test(lineOf(resume)[0] ?? ''), lineOf(resume)[0] ?? ''],
+        ['it comes after the page line, the lines the start prints today, and is the last line', rows[0] === pageLine(dir) && rows[rows.length - 1].startsWith('RUN WITH NO END: '), resume.stdout],
+        ['a startup prints it too', lineOf(startup).length === 1, said(startup)],
+        ['with the notice in the record nothing is printed', back.status === 0 && lineOf(back).length === 0, said(back)],
+        ['a start whose source is a compaction prints none', compact.status === 0 && lineOf(compact).length === 0, said(compact)],
+        ['an agent\'s start prints none', agent.status === 0 && lineOf(agent).length === 0, said(agent)],
+        ['a record with no launch prints none', none.status === 0 && lineOf(none).length === 0, said(none)],
+      ]);
+    },
+  },
+  {
+    name: 'nobody watching: a launch that a later start of source startup or resume ended is counted no more and is named at no later resume, a start whose source is a compaction ends none, and a start before the launch ends nothing',
+    guards: ['nw_start_ends'],
+    async run(m, dir, h) {
+      const mod = await import(`${pathToFileURL(join(dir, 'hook-dispatch.mjs')).href}?v=${Math.random()}`);
+      const startEntry = (s, source) => ({ type: 'attachment', timestamp: h.ts(s), attachment: { type: 'hook_success', hookEvent: 'SessionStart', hookName: `SessionStart:${source}` } });
+      const launch = [typed(h, 0, 'Go.'), h.tool(1, 'tu-run', 'Agent', { prompt: 'x', description: 'Run the planted steps of the page' }), h.result(2, 'tu-run', 'Async agent launched in background. Task ID: run-one. You will be notified.')];
+      const env = { env: { TMPDIR: h.tmp('dp-tmp-'), TIER_RECORD_DIR: h.tmp('dp-tier-') } };
+      const resumeAt = (entries) => disp(h, dir, 'SessionStart', { source: 'resume', transcript_path: h.transcript(entries), session_id: 'dp-session' }, env);
+      const ended = resumeAt([...launch, startEntry(5, 'resume')]);
+      const compacted = resumeAt([...launch, startEntry(5, 'compact')]);
+      return h.assertAll([
+        ['with no start after it the launch is counted', mod.runsOut(launch) === 1, String(mod.runsOut(launch))],
+        ['a start whose hook name is SessionStart:resume after the launch ends it', mod.runsOut([...launch, startEntry(5, 'resume')]) === 0, String(mod.runsOut([...launch, startEntry(5, 'resume')]))],
+        ['a start whose hook name is SessionStart:startup after the launch ends it', mod.runsOut([...launch, startEntry(5, 'startup')]) === 0, String(mod.runsOut([...launch, startEntry(5, 'startup')]))],
+        ['a start whose source is a compaction ends none: the launch is counted', mod.runsOut([...launch, startEntry(5, 'compact')]) === 1, String(mod.runsOut([...launch, startEntry(5, 'compact')]))],
+        ['a start before the launch ends nothing', mod.runsOut([startEntry(-1, 'resume'), ...launch]) === 1, String(mod.runsOut([startEntry(-1, 'resume'), ...launch]))],
+        ['the print of a later resume names the launch no more once a start has ended it', ended.status === 0 && !/RUN WITH NO END/.test(ended.stdout), said(ended)],
+        ['the print of a resume names it where only a compaction followed it', /^RUN WITH NO END: run-one /m.test(compacted.stdout), said(compacted)],
+      ]);
+    },
+  },
+  {
+    name: 'nobody watching: a stop the queue passed over holds a main-thread Bash and an agent\'s Edit with the words that the queue passed it over and the message word for word, a later typed message with no go-word lifts nothing, one that ends with a go-word or an approval at the button lifts it, a message that is no stop holds nothing by itself, and no latch is written',
+    guards: ['nw_passed_stop'],
+    run(m, dir, h) {
+      const w = world(h);
+      const stop = 'Stop. The build is wrong.';
+      const base = [typed(h, 0, 'Go.'), enqueue(h, 5, stop), enqueue(h, 6, 'One more thing about the plan.'), dequeue(h, 7), typed(h, 8, 'One more thing about the plan.')];
+      const trHeld = h.transcript(base);
+      const bashR = w.run(dir, call('Bash', { command: 'ls' }, trHeld));
+      const agentEdit = w.run(dir, call('Edit', { file_path: '/x/y.txt', old_string: 'a', new_string: 'b' }, trHeld, { agent_id: 'ag1' }));
+      const read = w.run(dir, call('Read', { file_path: '/x/y.txt' }, trHeld));
+      const stopTask = w.run(dir, call('TaskStop', { task_id: 'bk7x3q9zd' }, trHeld));
+      const handBack = w.run(dir, call('SubagentHandback', { message: 'REFUSED' }, trHeld, { agent_id: 'ag2' }));
+      const exitPlan = w.run(dir, call('ExitPlanMode', {}, trHeld));
+      const noGo = w.run(dir, call('Bash', { command: 'ls' }, h.transcript([...base, typed(h, 9, 'And one more point about the page.')])));
+      const goLater = w.run(dir, call('Bash', { command: 'ls' }, h.transcript([...base, typed(h, 9, 'Fine, carry on. Go.')])));
+      const approved = w.run(dir, call('Bash', { command: 'ls' }, h.transcript([...base, ...approval(h, 9, 'ap-1')])));
+      const plain = h.transcript([typed(h, 0, 'Go.'), enqueue(h, 5, 'Change the plan first.'), enqueue(h, 6, 'Also the third step.'), dequeue(h, 7), typed(h, 8, 'Also the third step.')]);
+      const plainBash = w.run(dir, call('Bash', { command: 'ls' }, plain));
+      const plainSend = w.run(dir, call('Agent', { prompt: 'x' }, plain));
+      return h.assertAll([
+        ['a main-thread Bash is refused, opening STOP PASSED OVER, with what passes and what lifts it', held(bashR, /^STOP PASSED OVER: .*the queue passed it over.*Only reads pass, TaskStop.*go, ok, continue, approved, yes.*approval of a plan at the button/s), said(bashR)],
+        ['the refusal prints the message word for word with its California time', bashR.stderr.includes(`--- message 1 of 1 ---\n${stop}\n--- end ---`) && /typed at Oct 1, 05:00 California time/.test(bashR.stderr), said(bashR)],
+        ['the refusal carries its Why sentence', /Why: without the hold the work goes on over a message and the message is never answered/.test(bashR.stderr), said(bashR)],
+        ['an agent\'s Edit is refused by it too', held(agentEdit, /^STOP PASSED OVER: /), said(agentEdit)],
+        ['a Read, the main thread\'s TaskStop and an agent\'s own return pass, and ExitPlanMode is refused', passes(read) && passes(stopTask) && passes(handBack) && held(exitPlan, /^STOP PASSED OVER: /), said(read) + said(stopTask) + said(handBack) + said(exitPlan)],
+        ['a later typed message with no go-word lifts nothing: the Bash is still refused', held(noGo, /^STOP PASSED OVER: /), said(noGo)],
+        ['a later typed message that ends with a go-word lifts it', passes(goLater), said(goLater)],
+        ['an approval of a plan at the button after it lifts it', passes(approved), said(approved)],
+        ['a passed-over message that is no stop holds no Bash, and the later message is read in its place: the Agent send is held by that one', passes(plainBash) && held(plainSend, /^NEW STARTS HELD: /) && !/PASSED OVER/.test(plainSend.stderr), said(plainBash) + said(plainSend)],
+        ['no latch was written for the main thread', readdirSync(w.latch).filter((f) => !/\.agent-/.test(f)).length === 0, readdirSync(w.latch).join(',')],
+      ]);
+    },
+  },
+  {
+    name: 'nobody watching: the next prompt prints a message the queue passed over once, whole, under a line that opens A MESSAGE THE QUEUE PASSED OVER with its California time, the prompt after it prints it no more, and the file of the typed messages holds it once',
+    guards: ['nw_passed_once', 'nw_passed_filed'],
+    run(m, dir, h) {
+      const tmpRoot = h.tmp('dp-tmp-');
+      const seen = h.tmp('dp-passed-');
+      const tierRec = h.tmp('dp-tier-');
+      const said1 = 'Wait, the second step is wrong.\nAnswer that first.';
+      const { record, file } = recallSession(h, tmpRoot, () => [typed(h, 0, 'Go.'), enqueue(h, 5, said1), enqueue(h, 6, 'Fine, ok'), dequeue(h, 7), typed(h, 8, 'Fine, ok')], { filed: true, sid: 'rc-session' });
+      const prompt = (text) => disp(h, dir, 'UserPromptSubmit', { prompt: text, transcript_path: record, session_id: 'rc-session' }, { env: { TMPDIR: tmpRoot, PASSED_OVER_DIR: seen, TIER_RECORD_DIR: tierRec } });
+      const first = prompt('Next question for the session.');
+      const afterFirst = readFileSync(file, 'utf8');
+      const second = prompt('Another question for the session.');
+      const afterSecond = readFileSync(file, 'utf8');
+      const agent = disp(h, dir, 'UserPromptSubmit', { prompt: 'Next question for the session.', transcript_path: record, session_id: 'rc-other', agent_id: 'a1' }, { env: { TMPDIR: tmpRoot, PASSED_OVER_DIR: h.tmp('dp-passed-'), TIER_RECORD_DIR: tierRec } });
+      const count = (text) => text.split(said1).length - 1;
+      return h.assertAll([
+        ['the first prompt prints the page line, then the message under a line that opens A MESSAGE THE QUEUE PASSED OVER with its California time, whole', first.status === 0 && first.stdout.startsWith(`${pageLine(dir)}\nA MESSAGE THE QUEUE PASSED OVER: typed at Oct 1, 05:00 California time`) && first.stdout.includes(`\n${said1}\n--- end of the message the queue passed over ---`), said(first)],
+        ['the line says that every point of it is answered before anything else', /Every point of it is answered before anything else/.test(first.stdout), said(first)],
+        ['it is printed once in that prompt', first.stdout.split('A MESSAGE THE QUEUE PASSED OVER: ').length === 2, said(first)],
+        ['the prompt after it prints the page line and nothing else', second.status === 0 && second.stdout === `${pageLine(dir)}\n`, said(second)],
+        ['the file of the typed messages holds the message after the first prompt, under a heading with its time', count(afterFirst) === 1 && /## \d+\. Oct 1, 05:00\n\nWait, the second step is wrong\./.test(afterFirst), afterFirst],
+        ['it holds it once after the second prompt', count(afterSecond) === 1, afterSecond],
+        ['an agent\'s prompt prints none', agent.status === 0 && !/PASSED OVER/.test(agent.stdout), said(agent)],
+      ]);
+    },
+  },
+  {
+    name: 'nobody watching: where the handling of a call fails outside a hold, a Read, an agent\'s own return, TaskStop and the one line that pulls the installed copy pass, an Edit, an agent\'s Edit and that line with another command joined are refused with one line that opens THE DISPATCHER FAILED, and no latch is written',
+    guards: ['nw_refuse'],
+    run(m, dir, h) {
+      const w = world(h);
+      const tr = h.transcript([typed(h, 0, 'Do the next thing. Go.')]);
+      const bad = { HOOK_DISPATCH_THROW: 'main' };
+      const pull = `git -C ${join(w.home, '.claude', 'hub')} pull --ff-only origin main`;
+      const edit = w.run(dir, call('Edit', { file_path: w.repoFile, old_string: 'a', new_string: 'b' }, tr), bad);
+      const agentEdit = w.run(dir, call('Edit', { file_path: w.repoFile, old_string: 'a', new_string: 'b' }, tr, { agent_id: 'ag1' }), bad);
+      const read = w.run(dir, call('Read', { file_path: '/x/y.txt' }, tr), bad);
+      const back = w.run(dir, call('SubagentHandback', { message: 'REFUSED' }, tr, { agent_id: 'ag1' }), bad);
+      const stopTask = w.run(dir, call('TaskStop', { task_id: 'bk7x3q9zd' }, tr), bad);
+      const pulled = w.run(dir, call('Bash', { command: pull }, tr), bad);
+      const joined = w.run(dir, call('Bash', { command: `${pull} && ls` }, tr), bad);
+      const other = w.run(dir, call('Bash', { command: 'git -C /x pull --ff-only origin main' }, tr), bad);
+      const lines = (r) => r.stderr.split('\n').filter(Boolean);
+      return h.assertAll([
+        ['an Edit is refused with exit 2 and one line that opens THE DISPATCHER FAILED and holds the error', edit.status === 2 && lines(edit).length === 1 && /^THE DISPATCHER FAILED: planted fault/.test(edit.stderr), said(edit)],
+        ['the words say that the hub\'s own code failed, that only reads pass until it is mended, the one line that passes and that a fix or a revert on the hub\'s main is taken in by it', /The hub's own code failed/.test(edit.stderr) && /only reads pass until it is mended/.test(edit.stderr) && edit.stderr.includes(pull) && /A fix or a revert landed on the hub's main is taken in by that one line/.test(edit.stderr), said(edit)],
+        ['an agent\'s Edit is refused the same way', held(agentEdit, /^THE DISPATCHER FAILED: /), said(agentEdit)],
+        ['a Read passes', read.status === 0, said(read)],
+        ['an agent\'s call of SubagentHandback passes', back.status === 0, said(back)],
+        ['the main thread\'s TaskStop passes', stopTask.status === 0, said(stopTask)],
+        ['the one line that pulls the installed copy passes', pulled.status === 0, said(pulled)],
+        ['the same line with another command joined to it is refused', held(joined, /^THE DISPATCHER FAILED: /), said(joined)],
+        ['a pull of another folder is refused', held(other, /^THE DISPATCHER FAILED: /), said(other)],
+        ['no latch file was written, for the main thread or for an agent', readdirSync(w.latch).length === 0, readdirSync(w.latch).join(',')],
+      ]);
+    },
+  },
+  {
+    name: 'nobody watching: in a launch folder that is an app\'s repository alone, with the dispatcher run from a planted copy of the hub, the line that names a run with no end is printed at a resume the same way, and with the failure planted an Edit is refused the same way',
+    guards: ['nw_run_line', 'nw_refuse'],
+    run(m, dir, h) {
+      const parent = h.tmp('dp-parent-');
+      const app = planted(h, {}, 'app', parent);
+      const hub = hubCopy(h, dir);
+      const home = h.tmp('dp-home-');
+      const latch = h.tmp('dp-latch-');
+      const launch = [typed(h, 0, 'Go.'), h.tool(1, 'tu-run', 'Agent', { prompt: 'x', description: 'Run the planted steps of the page' }), h.result(2, 'tu-run', 'Async agent launched in background. Task ID: run-one. You will be notified.')];
+      const tr = h.transcript(launch);
+      const resume = disp(h, hub, 'SessionStart', { source: 'resume', transcript_path: tr, session_id: 'dp-alone' }, { launch: app.repo, env: { HOME: home, TMPDIR: h.tmp('dp-tmp-'), TIER_RECORD_DIR: h.tmp('dp-tier-') } });
+      const edit = disp(h, hub, 'PreToolUse', { session_id: 'dp-alone', ...call('Edit', { file_path: join(app.repo, 'a.txt'), old_string: 'a', new_string: 'b' }, tr) }, { launch: app.repo, env: { HOME: home, REFUSAL_LATCH_DIR: latch, HOOK_DISPATCH_THROW: 'main' } });
+      const read = disp(h, hub, 'PreToolUse', { session_id: 'dp-alone', ...call('Read', { file_path: join(app.repo, 'a.txt') }, tr) }, { launch: app.repo, env: { HOME: home, REFUSAL_LATCH_DIR: latch, HOOK_DISPATCH_THROW: 'main' } });
+      return h.assertAll([
+        ['the resume prints one line that opens RUN WITH NO END and holds the launch\'s id', resume.status === 0 && resume.stdout.split('\n').filter((l) => l.startsWith('RUN WITH NO END: ') && l.includes('run-one')).length === 1, said(resume)],
+        ['the Edit is refused with THE DISPATCHER FAILED', held(edit, /^THE DISPATCHER FAILED: /), said(edit)],
+        ['a Read passes', read.status === 0, said(read)],
+        ['no latch file was written', readdirSync(latch).length === 0, readdirSync(latch).join(',')],
+      ]);
+    },
+  },
+  {
+    name: 'wake: at the Stop event, through the dispatcher, in a launch folder that is an app\'s repository alone, a reply made while a run is out with no wake is refused with the words, and with a wake set after the launch it passes',
+    guards: ['wake_fault'],
+    run(m, dir, h) {
+      const parent = h.tmp('dp-parent-');
+      const app = planted(h, {}, 'app', parent);
+      const guard = readFileSync(join(dir, 'stop-guard.mjs'), 'utf8');
+      const hub = hubCopy(h, dir, [], { 'stop-guard.mjs': guard });
+      const launch = [typed(h, 0, 'Go.'), h.tool(1, 'tu-run', 'Workflow', { description: 'Run the planted steps of the page' }), h.result(2, 'tu-run', 'Workflow launched in background. Task ID: run-one. You will be notified.')];
+      const wake = [h.tool(3, 'tu-wake', 'mcp__planted__send_later', {}), h.result(4, 'tu-wake', 'Scheduled.')];
+      const reply = { type: 'assistant', timestamp: h.ts(9), message: { role: 'assistant', content: [{ type: 'text', text: 'The run is going.\n\nState: running the planted run.' }] } };
+      const bad = disp(h, hub, 'Stop', { transcript_path: h.transcript([...launch, reply]) }, { launch: app.repo });
+      const good = disp(h, hub, 'Stop', { transcript_path: h.transcript([...launch, ...wake, reply]) }, { launch: app.repo });
+      return h.assertAll([
+        ['the reply with a run out and no wake is refused with exit 2 and the words', bad.status === 2 && /its run has no wake\./.test(bad.stderr), said(bad)],
+        ['the same reply with a wake set after the launch passes', passes(good), said(good)],
+      ]);
+    },
+  },
 ];
 
 export const plants = {
@@ -3313,7 +3498,7 @@ export const plants = {
   wq_delivered: ['if (!x.done && x.key && (t.includes(x.key)', 'if (false && x.key && (t.includes(x.key)', 'hook-dispatch.mjs'],
   wq_count: ['  if (size <= 0) return [];\n  return items', '  return items', 'hook-dispatch.mjs'],
   wq_harness: ['owner: !!(c && c.trim() && !tail.HARNESS_TAG.test(c))', 'owner: !!(c && c.trim())', 'hook-dispatch.mjs'],
-  wq_given: ['.filter((x) => x.owner && !given.some((g) => g > x.at))', '.filter((x) => x.owner)', 'hook-dispatch.mjs'],
+  wq_given: ['.filter((x) => x.owner && given.some((g) => g > x.at) === passedOver)', '.filter((x) => x.owner && !passedOver)', 'hook-dispatch.mjs'],
   pl_hold: ["  return a.startsWith(root + '/') ? PLAN_TEXT : null;", '  return null;', 'hook-dispatch.mjs'],
   pl_plan_mode: ["if (typeof mode !== 'string' || !mode.trim() || /plan/i.test(mode)) return null;", "if (typeof mode !== 'string' || !mode.trim()) return null;", 'hook-dispatch.mjs'],
   pl_unknown: ["if (typeof mode !== 'string' || !mode.trim() || /plan/i.test(mode)) return null;", 'if (/plan/i.test(mode)) return null;', 'hook-dispatch.mjs'],
@@ -3333,7 +3518,7 @@ export const plants = {
   tt_write: ['  writeFileSync(tierFile(p), `${JSON.stringify(rec)}\\n`);', '  void 0;', 'hook-dispatch.mjs'],
   tt_none: ["    if (p.agent_id || !to) return 0;\n    try { recordSwitch(", "    if (p.agent_id) return 0;\n    try { recordSwitch(", 'hook-dispatch.mjs'],
   tt_before: ["  if (pageWaits(entries)) parts.push(", "  if (false) parts.push(", 'hook-dispatch.mjs'],
-  tt_runs: ["  for (const [id, at] of launched) if (!(noticed.has(id) && noticed.get(id) > at)) n++;", "  for (const [id, at] of launched) if (id && at >= 0) n++;", 'hook-dispatch.mjs'],
+  tt_runs: ["    if (noticed.has(id) && noticed.get(id) > l.at) continue;\n", "    if (false) continue;\n", 'hook-dispatch.mjs'],
   tt_serving: ["  return isTopTier(now) ? base : `${base} Drawing", "  return !isTopTier(now) ? base : `${base} Drawing", 'hook-dispatch.mjs'],
   tt_start: ["      try { recordSwitch(p, p.model, '', 'start'); }", "      try { void 0; }", 'hook-dispatch.mjs'],
   tt_words: ["    ? 'Its turns are for the scope, the judgement and what a run returns. '", "    ? 'Its turns are for work. '", 'hook-dispatch.mjs'],
@@ -3387,7 +3572,7 @@ export const plants = {
   wp_enter_stop: ['    if (h.stop) return h.waiting.length ? WAITING_TEXT(true, h.waiting) : STOP_TEXT;\n    return planEntry', '    if (h.stop && planExit) return h.waiting.length ? WAITING_TEXT(true, h.waiting) : STOP_TEXT;\n    return planEntry', 'hook-dispatch.mjs'],
   wp_exit_stop: ['    if (h.stop) return h.waiting.length ? WAITING_TEXT(true, h.waiting) : STOP_TEXT;\n    return planEntry', '    if (h.stop && planEntry) return h.waiting.length ? WAITING_TEXT(true, h.waiting) : STOP_TEXT;\n    return planEntry', 'hook-dispatch.mjs'],
   wp_write_mode: ["    if (!p.agent_id && FILE_WRITES.has(tool) && /plan/i.test(String(p.permission_mode ?? ''))\n", "    if (!p.agent_id && FILE_WRITES.has(tool) && true\n", 'hook-dispatch.mjs'],
-  wp_write_dir: ["=== join(homedir(), '.claude', 'plans')) return null;\n    return h.waiting", "=== join(homedir(), '.claude', 'plans') || true) return null;\n    return h.waiting", 'hook-dispatch.mjs'],
+  wp_write_dir: ["=== join(homedir(), '.claude', 'plans')) return null;\n    if (h.passed)", "=== join(homedir(), '.claude', 'plans') || true) return null;\n    if (h.passed)", 'hook-dispatch.mjs'],
   rc_first: ['[RECALL_FIRST_LINE, ...list.map', '[...list.map', 'hook-dispatch.mjs'],
   rc_whole: ['${californiaStamp(m.at)}\\n\\n${m.text}', "${californiaStamp(m.at)}\\n\\n${m.text.split('\\n')[0]}", 'hook-dispatch.mjs'],
   rc_typed: ['if (e?.isSidechain || e?.agentId || !tail.isOwnerMessage(e)) return;', "if (e?.isSidechain || e?.agentId || (e?.type !== 'user' && e?.type !== 'attachment')) return;", 'hook-dispatch.mjs'],
@@ -3456,4 +3641,10 @@ export const plants = {
   kp_send: ["  if (page && approvedAsItStands(p, page)) return null;\n  return SEND_TEXT;", "  if (page && approvedAsItStands(p, page)) return null;\n  return null;", 'hook-dispatch.mjs'],
   kp_approved: ['  if (page && approvedAsItStands(p, page)) return null;', '  if (page && approvedPage(p, page)) return null;', 'hook-dispatch.mjs'],
   kp_report_step: ['  return !(sent && sent.step != null && Number(m[1]) !== sent.step);', '  return true;', 'hook-dispatch.mjs'],
+  nw_run_line: ["    try { const ended = runWithNoEndLine(p); if (ended) process.stdout.write(`${ended}\\n`); } catch { /* the start prints without the line */ }\n", "    try { const ended = runWithNoEndLine(p); if (false) process.stdout.write(`${ended}\\n`); } catch { /* the start prints without the line */ }\n", 'hook-dispatch.mjs'],
+  nw_start_ends: ["endedByStart: starts.some((s) => s > l.at) });\n  }\n  return out;", "endedByStart: false });\n  }\n  return out;", 'hook-dispatch.mjs'],
+  nw_passed_stop: ["  const passed = passedOverMessages(entries).filter((m) => isStopMessage(m.text));\n", "  const passed = [];\n", 'hook-dispatch.mjs'],
+  nw_passed_once: ["  const fresh = list.filter((m) => !seen.includes(passedKey(m)));\n", "  const fresh = list;\n", 'hook-dispatch.mjs'],
+  nw_passed_filed: ["    appendFileSync(file, `\\n${entryOf(held.length + 1, m)}\\n`);\n    let st = null;", "    let st = null;", 'hook-dispatch.mjs'],
+  nw_refuse: ["  if (tool === 'Bash' && String(p?.tool_input?.command ?? '').trim() === pull) return 0;\n  return 2;\n}", "  if (tool === 'Bash' && String(p?.tool_input?.command ?? '').trim() === pull) return 0;\n  return 0;\n}", 'hook-dispatch.mjs'],
 };

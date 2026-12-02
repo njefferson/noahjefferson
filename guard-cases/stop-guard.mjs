@@ -3,6 +3,7 @@
 import { join } from 'node:path';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 
 const words = (n) => Array.from({ length: n }, (_, i) => `w${i}`).join(' ');
 const say = (text, extra = []) => ({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text }, ...extra] } });
@@ -24,6 +25,14 @@ const refused = (r, re) => r.status === 2 && re.test(r.stderr);
 const STATE = 'State: finished';
 const FABLE = 'claude-fable-planted';
 const OPUS = 'claude-opus-planted';
+// A launch of a background run as the record shows it: the call, then its result with the task id.
+const launchResult = (id) => ({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: `Workflow launched in background. Task ID: ${id}. You will be notified.` }] } });
+const launchOf = (id) => [say('Launching the run.', [{ type: 'tool_use', id, name: 'Workflow', input: { description: 'Run the planted steps' } }]), launchResult(id)];
+// A call of a tool that schedules a later message, with its result.
+const wakeOf = (id, tool = 'mcp__planted__send_later') => [say('Setting the wake.', [{ type: 'tool_use', id, name: tool, input: {} }]), { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: 'Scheduled.' }] } }];
+const noticeOf = (id) => ({ type: 'user', message: { role: 'user', content: `<task-notification>\n<task-id>${id}</task-id>\n<status>completed</status>\n</task-notification>` } });
+// The entry a start of the session leaves in the record, by its source.
+const startOf = (source) => ({ type: 'attachment', attachment: { type: 'hook_success', hookEvent: 'SessionStart', hookName: `SessionStart:${source}` } });
 // A reply written by a model id, carried on the entry as given.
 const replyBy = (h, dir, model, text) => run(h, dir, [ask, { type: 'assistant', message: { role: 'assistant', model, content: [{ type: 'text', text }] } }]);
 
@@ -337,9 +346,82 @@ export const cases = [
       ]);
     },
   },
+  {
+    name: 'wake: a reply made while one run is out with no scheduling call after its launch is refused with the words, a call of a send_later tool after the launch lets it pass, and so do the words no wake can be set here in the state line',
+    guards: ['wake_fault'],
+    run(m, dir, h) {
+      const end = 'The run is going.\n\nState: running the planted run.';
+      const bare = run(h, dir, [ask, ...launchOf('run-one'), say(end)]);
+      const woken = run(h, dir, [ask, ...launchOf('run-one'), ...wakeOf('wake-one'), say(end)]);
+      const sameMessage = run(h, dir, [ask, say('Launching and waking.', [{ type: 'tool_use', id: 'run-one', name: 'Workflow', input: {} }, { type: 'tool_use', id: 'wake-two', name: 'mcp__planted__send_later', input: {} }]), launchResult('run-one'), say(end)]);
+      const said = run(h, dir, [ask, ...launchOf('run-one'), say('The run is going.\n\nState: running the planted run, and no wake can be set here.')]);
+      const other = run(h, dir, [ask, ...launchOf('run-one'), ...wakeOf('wake-three', 'CronCreate'), say(end)]);
+      return h.assertAll([
+        ['a reply with a launch and no scheduling call is refused with the words that open its run has no wake', refused(bare, /^- its run has no wake\. 1 run is out/m), bare.status + bare.stderr],
+        ['the words say to set one wake at the priced time, that it is not removed, and what lifts it', /wake at the run's priced time/.test(bare.stderr) && /do not remove it/.test(bare.stderr) && /no wake can be set here/.test(bare.stderr), bare.stderr],
+        ['it is the only fault', /^STOP REFUSED: this reply has 1 fault\./.test(bare.stderr), bare.stderr],
+        ['a call of a send_later tool after the launch lets the reply pass', woken.status === 0, woken.status + woken.stderr],
+        ['a scheduling call made with the launch in the same message lets it pass', sameMessage.status === 0, sameMessage.status + sameMessage.stderr],
+        ['a CronCreate call after the launch lets it pass', other.status === 0, other.status + other.stderr],
+        ['the words no wake can be set here in the state line let it pass', said.status === 0, said.status + said.stderr],
+      ]);
+    },
+  },
+  {
+    name: 'wake: a scheduling call made only before the launch does not count and the reply is refused, and with the launch\'s notice in the record the fault is not judged',
+    guards: ['wake_before'],
+    run(m, dir, h) {
+      const end = 'The run is going.\n\nState: running the planted run.';
+      const before = run(h, dir, [ask, ...wakeOf('wake-early'), ...launchOf('run-one'), say(end)]);
+      const back = run(h, dir, [ask, ...launchOf('run-one'), noticeOf('run-one'), say(end)]);
+      const noticeFirst = run(h, dir, [ask, noticeOf('run-one'), ...launchOf('run-one'), say(end)]);
+      return h.assertAll([
+        ['a scheduling call before the launch is refused', refused(before, /its run has no wake\./), before.status + before.stderr],
+        ['with the launch\'s notice after it the fault is not judged', back.status === 0, back.status + back.stderr],
+        ['a notice that came before the launch ends nothing', refused(noticeFirst, /its run has no wake\./), noticeFirst.status + noticeFirst.stderr],
+      ]);
+    },
+  },
+  {
+    name: 'wake: with the entry of a start whose hook name is SessionStart:resume after the launch a restart ended the run and the fault is not judged, a compaction ends none, and an agent\'s launch alone is no run for it',
+    guards: ['wake_fault'],
+    run(m, dir, h) {
+      const end = 'The run is going.\n\nState: running the planted run.';
+      const resumed = run(h, dir, [ask, ...launchOf('run-one'), startOf('resume'), say(end)]);
+      const started = run(h, dir, [ask, ...launchOf('run-one'), startOf('startup'), say(end)]);
+      const compacted = run(h, dir, [ask, ...launchOf('run-one'), startOf('compact'), say(end)]);
+      const agent = run(h, dir, [ask, say('Sending an agent.', [{ type: 'tool_use', id: 'ag-call', name: 'Agent', input: {} }]), { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'ag-call', content: 'Async agent launched. agentId: ag-planted (working in the background). You will be notified.' }] } }, say(end)]);
+      return h.assertAll([
+        ['a resume start after the launch ends the run: not judged', resumed.status === 0, resumed.status + resumed.stderr],
+        ['a startup start after the launch ends the run: not judged', started.status === 0, started.status + started.stderr],
+        ['a start whose source is a compaction ends none: refused', refused(compacted, /its run has no wake\./), compacted.status + compacted.stderr],
+        ['an agent\'s launch alone is no run for this fault', agent.status === 0, agent.status + agent.stderr],
+      ]);
+    },
+  },
+  {
+    name: 'wake: on four planted records, of no launch, of one launch with its notice, of one with none, and of one with none and a later start of source resume, the stop guard\'s own reading and runsOut give the same count',
+    guards: ['wake_fault'],
+    async run(m, dir, h) {
+      const mod = await import(`${pathToFileURL(join(dir, 'hook-dispatch.mjs')).href}?v=${Math.random()}`);
+      const end = say('The run is going.\n\nState: running the planted run.');
+      const records = [[ask], [ask, ...launchOf('run-one'), noticeOf('run-one')], [ask, ...launchOf('run-one')], [ask, ...launchOf('run-one'), startOf('resume')]];
+      const seen = records.map((rec) => {
+        const r = run(h, dir, [...rec, end]);
+        const n = /- its run has no wake\. (\d+) runs? (?:is|are) out/.exec(r.stderr);
+        return { guard: r.status === 2 && n ? Number(n[1]) : 0, dispatcher: mod.runsOut(rec) };
+      });
+      return h.assertAll([
+        ['the four counts of the dispatcher are 0, 0, 1 and 0', seen.map((s) => s.dispatcher).join(',') === '0,0,1,0', JSON.stringify(seen)],
+        ['the stop guard gives the same four counts', seen.every((s) => s.guard === s.dispatcher), JSON.stringify(seen)],
+      ]);
+    },
+  },
 ];
 
 export const plants = {
+  wake_fault: ['if (out > 0) faults.push(`its run has no wake.', 'if (false) faults.push(`its run has no wake.', 'stop-guard.mjs'],
+  wake_before: ['    if (wakes.some((w) => w >= from)) continue;\n', '    if (wakes.length) continue;\n', 'stop-guard.mjs'],
   stop_shim_stands_aside: ["if grep -qs 'hook-dispatch\\.mjs' \"$HOOK_SETTINGS\"; then exit 0; fi", 'if false; then exit 0; fi', '.claude/hooks/stop-guard.sh'],
   stop_fence_set_aside: ["const prose = reply.replace(/```[\\s\\S]*?```/g, ' ');", 'const prose = reply;', 'stop-guard.mjs'],
   stop_feeling: ['if (EMOTION.some((re) => re.test(prose)))', 'if (false)', 'stop-guard.mjs'],

@@ -27,7 +27,11 @@
  *                       comes after the message. A task notification, an agent's hand-back, hook feedback, a restart notice, a
  *                       slash command's entry and a system reminder are harness text and set or lift nothing. A typed message still
  *                       waiting in the queue (waitingMessages) holds as a delivered one does, its refusal says a message is waiting and
- *                       prints it, and it lifts nothing.
+ *                       prints it, and it lifts nothing. A message the queue passed over (passedOverMessages: still in the queue, never
+ *                       delivered, and a message typed after it has arrived) holds nothing where it is no stop, the later message being read
+ *                       in its place; a stop among them holds as a delivered stop does, the main thread and every agent, until a typed
+ *                       message that arrived after it ends with a go-word or an approval at the button follows it, with a refusal that opens
+ *                       STOP PASSED OVER, prints the message and says the queue passed it over.
  *                    2. the latch: a main-thread call the dispatcher refused (the popup, the push guard, a repository's own hook)
  *                       writes a latch file for the session; while it stands the main thread passes only reads and TaskStop, and the
  *                       refusal repeats what was first refused. Only a message typed after the latch clears it. A refusal of hold 1
@@ -85,8 +89,12 @@
  *                       input. What the shell reader cannot read as commands is refused. The words open NOT A READER, name the command, say that
  *                       the main thread's shell reads and a worker does the rest, and say that the line is sent again with readers or the Read,
  *                       Grep or Glob tool is used. It sets no latch, and an agent's call is not judged by it.
- *                  Then each repository's own hooks run.
- *   Stop           on the main thread, stop-guard.mjs from this folder is run once with the payload on its input and its refusal is
+ *                  Then each repository's own hooks run. Where the handling of a call before a tool runs throws outside a hold, the dispatcher
+ *                       prints one line that opens THE DISPATCHER FAILED with the error and refuses the call where its tool is not a read
+ *                       (dispatcherFailure): a tool of READS, TaskStop, an agent's own return and the one Bash line that is `git -C`, the installed
+ *                       copy's full path and `pull --ff-only origin main`, with nothing joined to it, pass. No latch is written, for the main thread
+ *                       or for an agent. HOOK_DISPATCH_THROW=main plants the failure for a case.
+ *   Stop         on the main thread, stop-guard.mjs from this folder is run once with the payload on its input and its refusal is
  *                  returned, whether or not a repository's settings carry a shim for it; then each repository's own other hooks.
  *   SessionStart   no agent_id: at a startup or a resume this folder's own copy of the hub, and any hub checkout beneath or beside the
  *                  launch folder, are brought forward from the remote's main (`bringForward`); the lines are printed, then the one
@@ -95,17 +103,27 @@
  *                  more sit directly beneath it (`moreThanOneRepoLine`); it tells and refuses nothing. Then the typed messages of the session
  *                  are filed in the session scratchpad (`fileTypedMessages`): the file is written whole only where it is not there, and otherwise each
  *                  typed message it does not hold is added to its end, so a record that was cut takes nothing out of it; a compaction's print names
- *                  the file and the count of messages the file holds, and a file that cannot be written is one line that says so.
- *   UserPromptSubmit   the one line, then (main thread) the typed message the prompt carries is added to the end of the file of the typed messages
- *                  (`keepTypedMessages`; before a send of an agent or a workflow passes it adds the typed messages the tail holds as well), then
+ *                  the file and the count of messages the file holds, and a file that cannot be written is one line that says so. Last, at a startup or a
+ *                  resume, one line that opens RUN WITH NO END names each launch of the main thread's record that has no later notice of its end
+ *                  and that no earlier start of that kind has ended (`runWithNoEndLine`): its id, the first eighty characters of what the call
+ *                  said it was launching, and the time of the launch in California time. A start whose source is a compaction prints none, and
+ *                  nothing is printed where none is counted. A later start of source startup or resume ends a launch (`runsOut` counts it no
+ *                  more), as a restart of the container ends every process it launched.
+ *   UserPromptSubmit   the one line, then (main thread) each typed message the queue passed over that no earlier prompt has printed, whole, under a line
+ *                  that opens A MESSAGE THE QUEUE PASSED OVER with the time it was typed in California time (`freshPassedOver`; what was printed is
+ *                  recorded in a folder beside the latch's, which PASSED_OVER_DIR moves for a case, so that it is printed once), then the typed message the
+ *                  prompt carries is added to the end of the file of the typed messages
+ *                  (`keepTypedMessages`; before a send of an agent or a workflow passes it adds the typed messages the tail holds as well), and each message
+ *                  passed over is added there too where the file does not hold it (`filePassedOver`), then
  *                  each repository's own hooks and what they print.
  *   every other event  each repository's own hooks.
  *
  * `node hook-dispatch.mjs --install` writes the wiring of the nine events into the user-level settings file. It runs from a stable
  * clone (the setup script puts one at ~/.claude/hub), so a broken edit in a working copy cannot refuse its own fix.
  *
- * It cannot block a session by its own fault: an error thrown anywhere outside the push guard's own refusal is printed to the error
- * output and the event exits 0. It imports only node's own modules.
+ * Its own fault does not let every call through: a hold that throws passes the call and prints one line to the error output, an error thrown at
+ * an event other than PreToolUse is printed and the event exits 0, and an error thrown while a call is handled before its tool runs, outside a
+ * hold, is told and refuses what is not a read (`dispatcherFailure`), with the one way out said in the words. It imports only node's own modules.
  */
 import { existsSync, readFileSync, writeFileSync, appendFileSync, readdirSync, mkdirSync, realpathSync, statSync, rmSync, openSync, readSync, closeSync } from 'node:fs';
 import { join, dirname, resolve, basename } from 'node:path';
@@ -407,6 +425,13 @@ const WAITING_TEXT = (stop, texts) => `MESSAGE WAITING: ${texts.length === 1 ? '
   + WHY_WAITING
   + 'Answer it now in plain text, point by point, and end the turn; ending the turn is what delivers it. '
   + `The waiting message${texts.length === 1 ? '' : 's'}, word for word:\n${texts.map((t, i) => `--- message ${i + 1} of ${texts.length} ---\n${t}`).join('\n')}\n--- end ---`;
+/** The refusal of a stop the queue passed over; it prints the message word for word. */
+const PASSED_TEXT = (m) => `STOP PASSED OVER: a typed message that is the word stop by itself, or has it as a whole sentence, was never delivered to the session, and the queue passed it over when a message typed after it arrived. `
+  + 'It holds as a delivered stop does, so every call is held, the main thread\'s and every agent\'s. Only reads pass, TaskStop on the main thread, and a write of a plan file directly under ~/.claude/plans/ made in plan mode (an agent may still hand back what it has, and write its own report or progress note, a file directly in progress/ of the session scratchpad). The session\'s own entry to plan mode and the button are refused. '
+  + `A typed message that arrived after it and whose last word is one of ${GO_WORDS.join(', ')} lifts it, and so does an approval of a plan at the button given after it; a message after it with no go-word lifts nothing. `
+  + WHY_WORD
+  + 'Answer it now in plain text, point by point, say what was running and that it is stopped, and end the turn. '
+  + `The message the queue passed over, typed at ${californiaStamp(m.at)} California time, word for word:\n--- message 1 of 1 ---\n${m.text}\n--- end ---`;
 const NO_PAGE_TEXT = 'NO PAGE WAS ASKED FOR: the newest typed message does not end with a go-word, and the session\'s own entry to plan mode is refused under it. '
   + 'A page is drawn after a message that ends with a go-word, or when plan mode is set in the app, which is not held. '
   + 'Why: plan mode set in the app is itself the ask for a page, and a page nobody asked for costs a turn of the top tier. '
@@ -512,11 +537,17 @@ const normText = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
  * content) or a remove (with the content) when it lets go. A message counts as delivered when a later user entry or attachment carries
  * its words, or a remove carries them; when every enqueue has been dequeued or removed nothing waits, whatever the words found. The
  * harness's own enqueues (a task notification, an agent's hand-back, and the other tags of HARNESS_TAG) are no typed message and are
- * set aside, so a worker's hand-back never holds anything. A message is let go once a message typed after it has arrived.
- * @returns {{i: number, text: string, at: number}[]} each waiting typed message, oldest first: the index of its enqueue entry, its
- *   words exactly as enqueued, and the time it was typed in ms.
+ * set aside, so a worker's hand-back never holds anything. A message is let go once a message typed after it has arrived: the queue
+ * has passed it over, it is never delivered, and with `passedOver` set the messages let go that way are what is returned, and no other.
+ * @param {object[]} entries  the session's entries.
+ * @param {boolean} [passedOver]  true to return the messages the queue passed over in place of the ones still waiting.
+ * @param {string} [prompt]  the words of a prompt being delivered this moment, which the record may not hold yet: it counts as one more
+ *   delivery at the end, unless an entry already in the record carries its words, and a prompt that carries a waiting message's own words
+ *   is that message arriving and never one overtaking it.
+ * @returns {{i: number, text: string, at: number}[]} each waiting typed message (or each passed over), oldest first: the index of its
+ *   enqueue entry, its words exactly as enqueued, and the time it was typed in ms.
  */
-export function waitingMessages(entries) {
+export function waitingMessages(entries, passedOver = false, prompt = '') {
   const items = [];
   const given = [];
   let size = 0;
@@ -524,7 +555,7 @@ export function waitingMessages(entries) {
     let hit = false;
     for (const x of items) {
       if (!x.done && x.key && (t.includes(x.key) || (x.key.includes(t) && t.length > 40))) {
-        x.done = true; hit = true;
+        x.done = true; x.arrived = true; hit = true;
         if (x.owner && x.at) given.push(x.at);
       }
     }
@@ -552,9 +583,14 @@ export function waitingMessages(entries) {
     const t = normText(tail.textOf(e));
     if (t) deliver(t, at, tail.isOwnerMessage(e) && !tail.HARNESS_TAG.test(tail.textOf(e)));
   });
+  const now = normText(prompt);
+  if (now && !tail.HARNESS_TAG.test(prompt) && !items.some((x) => x.arrived && x.key && now.includes(x.key))) deliver(now, Date.now(), true);
   if (size <= 0) return [];
-  return items.filter((x) => !x.done && x.key).slice(-size).filter((x) => x.owner && !given.some((g) => g > x.at)).map((x) => ({ i: x.i, text: x.text, at: x.at }));
+  return items.filter((x) => !x.done && x.key).slice(-size).filter((x) => x.owner && given.some((g) => g > x.at) === passedOver).map((x) => ({ i: x.i, text: x.text, at: x.at }));
 }
+
+/** The typed messages the queue passed over: still in the queue, never delivered, and a message typed after them has arrived (`waitingMessages`, the ones it lets go). */
+export function passedOverMessages(entries, prompt = '') { return waitingMessages(entries, true, prompt); }
 
 /**
  * What the typed messages hold, read from transcript entries.
@@ -563,16 +599,20 @@ export function waitingMessages(entries) {
  *   approval after it. `settled`: the entries hold a stop or a go message, so a wider tail could not change `stop`. A message is judged
  *   by `isOwnerMessage` of transcript-tail.mjs, which sets harness text aside. A message still waiting in the queue
  *   (`waitingMessages`) holds as a delivered one does, by the same words, but lifts nothing, because the session has not seen it;
- *   `waiting` is the words of each waiting message, oldest first.
+ *   `waiting` is the words of each waiting message, oldest first. A stop the queue passed over (`passedOverMessages`) is read as a
+ *   delivered stop is, and holds until a message typed after it that arrived ends with a go-word or the button approves a plan after
+ *   it; `passed` is its words and the time it was typed where it is the newest stop and holds, else null.
  */
 export function holdsIn(entries) {
   const idx = [];
   entries.forEach((e, i) => { if (tail.isOwnerMessage(e)) idx.push(i); });
   const wait = waitingMessages(entries);
-  if (!idx.length && !wait.length) return { stop: false, correction: false, settled: false, waiting: [] };
+  // A stop the queue passed over is read as a delivered stop is, and holds until a go-word typed after it has arrived; a passed-over message that is no stop holds nothing.
+  const passed = passedOverMessages(entries).filter((m) => isStopMessage(m.text));
+  if (!idx.length && !wait.length && !passed.length) return { stop: false, correction: false, settled: false, waiting: [], passed: null };
   const approvals = approvalIndexes(entries);
   const text = (i) => tail.textOf(entries[i]);
-  const all = [...idx.map((i) => ({ i, text: text(i), waiting: false })), ...wait.map((w) => ({ i: w.i, text: w.text, waiting: true }))].sort((a, b) => a.i - b.i);
+  const all = [...idx.map((i) => ({ i, text: text(i), waiting: false })), ...wait.map((w) => ({ i: w.i, text: w.text, waiting: true })), ...passed.map((w) => ({ i: w.i, text: w.text, waiting: false, passed: true, at: w.at }))].sort((a, b) => a.i - b.i);
   const lifted = (m) => (!m.waiting && idx.some((j) => j > m.i && endsWithGoWord(text(j)))) || approvals.some((a) => a > m.i);
   let stopMsg = null;
   for (let k = all.length - 1; k >= 0; k--) if (isStopMessage(all[k].text)) { stopMsg = all[k]; break; }
@@ -580,13 +620,14 @@ export function holdsIn(entries) {
   const holders = all.filter((m) => !(m.waiting && endsWithGoWord(m.text)));
   const last = holders[holders.length - 1];
   const correction = !!last && !endsWithGoWord(last.text) && !isStopMessage(last.text) && !approvals.some((a) => a > last.i);
-  return { stop: !!stopMsg && !lifted(stopMsg), correction, settled: !!stopMsg || idx.some((i) => endsWithGoWord(text(i))), waiting: wait.map((w) => w.text) };
+  return { stop: !!stopMsg && !lifted(stopMsg), correction, settled: !!stopMsg || idx.some((i) => endsWithGoWord(text(i))), waiting: wait.map((w) => w.text),
+    passed: stopMsg?.passed && !lifted(stopMsg) ? { text: stopMsg.text, at: stopMsg.at } : null };
 }
 
 /** The holds standing for a call, read from the session's transcript through a tail that widens (2, 8, then 32 MB) until it is settled. */
 export function ownerHolds(p) {
   const file = mainTranscript(p);
-  let h = { stop: false, correction: false, settled: false, waiting: [] };
+  let h = { stop: false, correction: false, settled: false, waiting: [], passed: null };
   for (const mb of [2, 8, 32]) {
     h = holdsIn(tail.tailEntries(file, mb * 1024 * 1024));
     if (h.settled) break;
@@ -602,6 +643,7 @@ function holdWord(p) {
   if (READS.has(tool) && !planEntry && !planExit) return null;
   const h = ownerHolds(p);
   if (planEntry || planExit) {
+    if (h.stop && h.passed) return PASSED_TEXT(h.passed);
     if (h.stop) return h.waiting.length ? WAITING_TEXT(true, h.waiting) : STOP_TEXT;
     return planEntry && h.correction ? NO_PAGE_TEXT : null;
   }
@@ -611,6 +653,7 @@ function holdWord(p) {
     if (p.agent_id && (tool === 'Write' || tool === 'Edit') && isProgressFile(absPath(p, p.tool_input?.file_path ?? ''), p.session_id)) return null;
     if (!p.agent_id && FILE_WRITES.has(tool) && /plan/i.test(String(p.permission_mode ?? ''))
       && dirname(absPath(p, p.tool_input?.file_path ?? p.tool_input?.notebook_path ?? '')) === join(homedir(), '.claude', 'plans')) return null;
+    if (h.passed) return PASSED_TEXT(h.passed);
     return h.waiting.length ? WAITING_TEXT(true, h.waiting) : STOP_TEXT;
   }
   if (p.agent_id || !h.correction) return null;
@@ -1414,6 +1457,56 @@ export function keepTypedMessages(p, prompt = null) {
   }
 }
 
+// ---- a typed message the queue passed over: printed once at the next prompt, and filed with the typed messages ----
+
+/** The folder beside the one that holds the main thread's latch where the passed-over messages already printed are recorded; PASSED_OVER_DIR moves it for a case. */
+const passedDir = () => process.env.PASSED_OVER_DIR || join(homedir(), '.claude', 'passed-over');
+const passedFile = (p) => join(passedDir(), `${safeId(p)}.json`);
+const passedKey = (m) => createHash('sha256').update(`${m.at}:${normText(m.text)}`).digest('hex');
+
+/**
+ * The typed messages the queue passed over that no earlier prompt has printed, recorded as printed.
+ * @param {object} p  the payload of a prompt of the main thread; its `prompt` counts as one more delivery (`waitingMessages`).
+ * @returns {{text: string, at: number}[]} each message, oldest first, with its words exactly as typed and the time it was typed in ms.
+ */
+export function freshPassedOver(p) {
+  const prompt = typeof p.prompt === 'string' ? p.prompt : '';
+  const list = passedOverMessages(tail.tailEntries(mainTranscript(p), 16 * 1024 * 1024), prompt).map((m) => ({ text: m.text, at: m.at }));
+  if (!list.length) return [];
+  let seen = [];
+  try { const r = JSON.parse(readFileSync(passedFile(p), 'utf8')); seen = Array.isArray(r?.keys) ? r.keys : []; } catch { seen = []; }
+  const fresh = list.filter((m) => !seen.includes(passedKey(m)));
+  if (!fresh.length) return [];
+  mkdirSync(passedDir(), { recursive: true });
+  writeFileSync(passedFile(p), JSON.stringify({ keys: [...seen, ...fresh.map(passedKey)] }));
+  return fresh;
+}
+
+/** The block a prompt prints for each message the queue passed over: a line that opens A MESSAGE THE QUEUE PASSED OVER, and the words whole. */
+export function passedOverBlock(m) {
+  return `A MESSAGE THE QUEUE PASSED OVER: typed at ${californiaStamp(m.at)} California time, and never delivered to the session, because a message typed after it arrived. `
+    + 'Every point of it is answered before anything else; a stop among them holds every call until a typed message that arrived after it ends with a go-word.\n'
+    + `${m.text}\n--- end of the message the queue passed over ---`;
+}
+
+/**
+ * Add a message the queue passed over to the file of the typed messages, at its end, where the file does not hold it.
+ * @returns {boolean} true where it was added; false where the file is not there or already holds it. It throws nothing.
+ */
+export function filePassedOver(p, m) {
+  try {
+    const file = recallFile(p);
+    if (!file || !existsSync(file)) return false;
+    const held = filedMessages(readFileSync(file, 'utf8'));
+    if (held.some((x) => keyOf(x.stamp, x.text) === keyOf(californiaStamp(m.at), m.text))) return false;
+    appendFileSync(file, `\n${entryOf(held.length + 1, m)}\n`);
+    let st = null;
+    try { st = JSON.parse(readFileSync(recallBeside(file, 'state'), 'utf8')); } catch { st = null; }
+    if (st && Number.isInteger(st.filed) && st.filed === held.length) { try { writeFileSync(recallBeside(file, 'state'), JSON.stringify({ ...st, filed: held.length + 1 })); } catch { /* the next adding tells by time and words */ } }
+    return true;
+  } catch { return false; }
+}
+
 /** @returns {number|null} the lines the file of the typed messages held at the last compaction, as the start recorded them; null where none is recorded. */
 function recallDueLines(file) {
   try {
@@ -1680,33 +1773,81 @@ function resultText(b) {
 }
 
 /**
- * The runs this thread launched that have not returned, read from entries of the main thread.
+ * The launches of the main thread's record that have no later notice of their end, each with what ended it, if a start did.
  * A launch is a tool result whose text holds `launched in background. Task ID: ` and an id, or `agentId: ` and an id with the words
  * `working in the background`; it has returned where a later user entry holds `<task-notification>` and `<task-id>`, the id, `</task-id>`.
- * @returns {number} the number of launches, each counted once by its id, with no later notice of that id.
+ * A restart of the session's process ends every process it launched: a later entry of the type attachment whose attachment is of the type
+ * `hook_success` with the hook event `SessionStart` and the hook name `SessionStart:startup` or `SessionStart:resume` ends the launch
+ * (lesson 440). A start whose source is a compaction restarts nothing and ends none.
+ * @returns {{id: string, at: number, said: string, ms: number, endedByStart: boolean}[]} each launch once by its id, oldest first: the id the
+ *   launch's result gave, the index of its entry, the first eighty characters of what the call said it was launching, the time it was
+ *   launched in ms, and whether a later start ended it.
  */
-export function runsOut(entries) {
+export function openLaunches(entries) {
+  const list = entries ?? [];
   const launched = new Map();
   const noticed = new Map();
-  (entries ?? []).forEach((e, i) => {
-    if (!e || e.isSidechain || e.agentId || e.type !== 'user') return;
+  const calls = new Map();
+  const starts = [];
+  list.forEach((e, i) => {
+    if (!e || e.isSidechain || e.agentId) return;
+    if (e.type === 'assistant' && Array.isArray(e.message?.content)) {
+      for (const b of e.message.content) if (b?.type === 'tool_use' && b.id) calls.set(b.id, b);
+      return;
+    }
+    if (e.type === 'attachment') {
+      const a = e.attachment;
+      if (a?.type === 'hook_success' && a.hookEvent === 'SessionStart' && /^SessionStart:(?:startup|resume)$/.test(String(a.hookName ?? ''))) starts.push(i);
+      return;
+    }
+    if (e.type !== 'user') return;
     const c = e.message?.content;
     if (Array.isArray(c)) {
       for (const b of c) {
         if (b?.type !== 'tool_result') continue;
         const t = resultText(b);
         const a = /launched in background\. Task ID: ([A-Za-z0-9_-]+)/.exec(t);
-        if (a && !launched.has(a[1])) launched.set(a[1], i);
+        if (a && !launched.has(a[1])) launched.set(a[1], { at: i, use: b.tool_use_id });
         const g = /agentId: ([A-Za-z0-9_-]+)/.exec(t);
-        if (g && /working in the background/.test(t) && !launched.has(g[1])) launched.set(g[1], i);
+        if (g && /working in the background/.test(t) && !launched.has(g[1])) launched.set(g[1], { at: i, use: b.tool_use_id });
       }
     }
     const text = tail.textOf(e);
     if (text.includes('<task-notification>')) for (const m of text.matchAll(/<task-id>([^<]*)<\/task-id>/g)) noticed.set(m[1].trim(), i);
   });
-  let n = 0;
-  for (const [id, at] of launched) if (!(noticed.has(id) && noticed.get(id) > at)) n++;
-  return n;
+  const out = [];
+  for (const [id, l] of launched) {
+    if (noticed.has(id) && noticed.get(id) > l.at) continue;
+    const input = calls.get(l.use)?.input ?? {};
+    const said = norm(input.description ?? input.prompt ?? input.scriptPath ?? input.command ?? calls.get(l.use)?.name ?? '').slice(0, 80);
+    out.push({ id, at: l.at, said, ms: Date.parse(list[l.at]?.timestamp ?? ''), endedByStart: starts.some((s) => s > l.at) });
+  }
+  return out;
+}
+
+/**
+ * The runs this thread launched that have not returned, read from entries of the main thread.
+ * @returns {number} the number of launches, each counted once by its id, with no later notice of that id and none ended by a later start (`openLaunches`).
+ */
+export function runsOut(entries) {
+  return openLaunches(entries).filter((l) => !l.endedByStart).length;
+}
+
+/**
+ * The line a start names the runs it ends by, or null.
+ * @param {object} p  the payload of a start of the main thread.
+ * @returns {string|null} a line that opens RUN WITH NO END, for a start whose source is startup or resume, naming each launch with no notice that no
+ *   earlier start has ended (the id, the first eighty characters of what the call said it was launching, and the time in California); null where
+ *   none is counted and for any other source, a compaction among them.
+ */
+export function runWithNoEndLine(p) {
+  if (p?.agent_id || !(p?.source === 'startup' || p?.source === 'resume')) return null;
+  const file = mainTranscript(p);
+  if (!file) return null;
+  const open = openLaunches(tail.tailEntries(file, 32 * 1024 * 1024)).filter((l) => !l.endedByStart);
+  if (!open.length) return null;
+  return `RUN WITH NO END: ${open.map((l) => `${l.id} (${l.said || 'what it launched is not recorded'}, launched ${californiaStamp(l.ms)} California time)`).join('; ')}. `
+    + 'A start of this kind follows a restart of the session\'s process, which ends every process it launched, so the run\'s reports are read and, where the run did not end, it is launched again from the step after the last that ended.';
 }
 
 /** Does a page wait for its approval at the button? True where the newest reply of the main thread ends in a call of ExitPlanMode that no later entry answers. */
@@ -2042,6 +2183,25 @@ function repoHooks(event, raw, p, ran = new Set(), onRefuse = null) {
   return 0;
 }
 
+/** The one line that brings the installed copy forward from the remote's main: it passes where the dispatcher itself has failed. */
+const pullLine = () => `git -C ${join(homedir(), '.claude', 'hub')} pull --ff-only origin main`;
+
+/**
+ * The answer where the handling of a call before a tool runs threw outside a hold: the hub's own code failed.
+ * It prints one line that opens THE DISPATCHER FAILED and refuses the call where its tool is not a read. Four things pass: a tool of `READS`, TaskStop, an agent's own return
+ * (`AGENT_RETURN`) and the one Bash line that is `pullLine` with nothing joined to it. No latch is written, for the main thread or for an agent.
+ * @returns {number} 2 for a refusal, 0 for a call that passes.
+ */
+export function dispatcherFailure(p, e) {
+  const tool = String(p?.tool_name ?? '');
+  const pull = pullLine();
+  process.stderr.write(`THE DISPATCHER FAILED: ${norm(e?.message ?? e)}. The hub's own code failed while this call was judged, so only reads pass until it is mended: a read, TaskStop, an agent's own return and the one line ${pull} pass. `
+    + 'A fix or a revert landed on the hub\'s main is taken in by that one line, and the running page says the rest. Why: a fault of the hub\'s own code must neither let every call through nor leave the session unable to mend it. Nothing is latched.\n');
+  if (READS.has(tool) || tool === 'TaskStop' || (p?.agent_id && AGENT_RETURN.test(tool))) return 0;
+  if (tool === 'Bash' && String(p?.tool_input?.command ?? '').trim() === pull) return 0;
+  return 2;
+}
+
 /**
  * One event.
  * @returns {Promise<number>} the exit code: 2 for a refusal, 0 otherwise.
@@ -2050,6 +2210,7 @@ async function main(event, raw, p) {
   if (!EVENTS.includes(event)) return 0;
   // Every child started below is told the launch folder.
   process.env.HUB_LAUNCH_DIR = process.env.CLAUDE_PROJECT_DIR ?? '';
+  if (event === 'PreToolUse' && process.env.HOOK_DISPATCH_THROW === 'main') throw new Error('planted fault');
   if (event === 'PreToolUse') {
     const tool = String(p.tool_name ?? '');
     if (tool === 'AskUserQuestion') {
@@ -2105,6 +2266,8 @@ async function main(event, raw, p) {
       if (filed.ok) { if (p.source === 'compact') process.stdout.write(`TYPED MESSAGES FILED: ${filed.file} holds the ${filed.count} typed message${filed.count === 1 ? '' : 's'} of this session, whole and in order. After a compaction the main thread may only read until it has been read whole.\n`); }
       else if (!filed.skipped) process.stdout.write(`TYPED MESSAGES NOT FILED: ${filed.why}. Nothing is refused for it.\n`);
     } catch (e) { process.stdout.write(`TYPED MESSAGES NOT FILED: ${e?.message ?? e}. Nothing is refused for it.\n`); }
+    // A run that the restart of the container ended is named, so that its reports are read and it is launched again. Nothing is printed where none is counted.
+    try { const ended = runWithNoEndLine(p); if (ended) process.stdout.write(`${ended}\n`); } catch { /* the start prints without the line */ }
   }
   if (event === 'PreModelSwitch') {
     // Before a switch the session is shown what it does, as one message, and nothing is held and no decision is given.
@@ -2125,9 +2288,15 @@ async function main(event, raw, p) {
   if (event === 'UserPromptSubmit') {
     process.stdout.write(`${PAGE_LINE}\n`);
     if (!p.agent_id) { try { const serving = servingLine(p); if (serving) process.stdout.write(`${serving}\n`); } catch { /* the message is answered without the line */ } }
-    // The message this prompt carries is added to the file of the typed messages. A file that cannot be kept current refuses nothing and prints nothing.
+    // A typed message the queue passed over is printed once, whole, at the next prompt. A record that cannot be read finds none and prints nothing.
+    let passedNow = [];
+    if (!p.agent_id) {
+      try { passedNow = freshPassedOver(p); for (const m of passedNow) process.stdout.write(`${passedOverBlock(m)}\n`); } catch { passedNow = []; }
+    }
+    // The message this prompt carries is added to the file of the typed messages, and so is each message the queue passed over. A file that cannot be kept current refuses nothing and prints nothing.
     if (!p.agent_id) {
       try { keepTypedMessages(p, typeof p.prompt === 'string' ? p.prompt : null); } catch (e) { process.stderr.write(`hook-dispatch.mjs: the typed messages were not kept current: ${e?.message ?? e}\n`); }
+      for (const m of passedNow) filePassedOver(p, m);
     }
   }
   return repoHooks(event, raw, p);
@@ -2142,6 +2311,8 @@ if (process.argv[1] && process.argv[1].endsWith('hook-dispatch.mjs')) {
   try { p = JSON.parse(raw); } catch { /* treated as empty */ }
   if (!p || typeof p !== 'object') p = {};
   main(event, raw, p).then((code) => process.exit(code), (e) => {
+    // A failure of the handling of a call before a tool runs is told and refuses what is not a read; at any other event it is printed and the event goes on.
+    if (event === 'PreToolUse') process.exit(dispatcherFailure(p, e));
     process.stderr.write(`hook-dispatch.mjs: ${e?.message ?? e}\n`);
     process.exit(0);
   });
