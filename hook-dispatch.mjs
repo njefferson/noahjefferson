@@ -8,7 +8,8 @@
  *   PreToolUse     the choice popup (AskUserQuestion) is refused in every repository; push-guard.mjs, from this folder, judges the call
  *                  and its refusal is returned (the check before a push is always on); a tool that is not a read is refused when the
  *                  push guard did not run cleanly; then five holds, in this order, each wrapped so that an error inside it passes
- *                  the call and prints one line to the error output, and none of them ever refusing a read (READS):
+ *                  the call and prints one line to the error output, and none of them refusing a read of the main thread (READS; an agent
+ *                  that is held after a refusal is refused its reads too, as the latch hold of an agent says):
  *                    0. the read at a start (holdRead): after a start, a clear or a compaction the main thread may only read until the
  *                       short page, doctrine/never.md and doctrine/hub.md have each been read whole, in the hub's copy or in a checkout of
  *                       the hub; after a compaction the file of the typed messages (`fileTypedMessages`, written whole at a start only where it is not
@@ -30,7 +31,7 @@
  *                    2. the latch: a main-thread call the dispatcher refused (the popup, the push guard, a repository's own hook)
  *                       writes a latch file for the session; while it stands the main thread passes only reads and TaskStop, and the
  *                       refusal repeats what was first refused. Only a message typed after the latch clears it. A refusal of hold 1
- *                       or 3, or of an agent's call, writes none.
+ *                       or 3 writes none for the main thread, and no refusal of an agent's call writes one for the main thread.
  *                    3. the manager does no work: on the main thread, a write of a file that is neither directly under
  *                       ~/.claude/plans/ nor in the session scratchpad, a git command that changes a repository, and a Bash line that
  *                       writes a file outside the scratchpad by a redirect, sed -i or tee, are refused. An agent is not held by it.
@@ -40,6 +41,50 @@
  *                       procedure (plans/native/skills/piece-of-work/SKILL.md) has been read whole since the session's last compaction, or since its
  *                       start where there was none, in the hub's copy or in a checkout of the hub; it sets no latch, an agent is not held by it, and
  *                       HOOK_DISPATCH_READ_HOLD=off is its test seam too.
+ *                  the change of directory hold (key `cd`, directly after the latch hold): a Bash line of the main thread or of an agent that
+ *                       runs cd, pushd or popd as a command, at any depth of the line as the shell reader gives its commands, is refused
+ *                       with words that open CHANGE OF DIRECTORY and say that every path is written in full, that git takes -C and npm
+ *                       takes --prefix, and that the same line sent again with full paths lifts it. The words cd, pushd or popd inside a
+ *                       quoted string are no command. It sets no latch for the main thread. An agent's first refusal by it writes no latch
+ *                       for that agent and its words say so; a second one writes it.
+ *                  an agent held after a refusal (the latch hold, for an agent): where the dispatcher refuses an agent's call, by the choice
+ *                       popup, the push guard, a hold of the list or a repository's own hook, a latch for that agent is written, a file named by
+ *                       the session and the agent's id in the folder that holds the main thread's (`setAgentLatch`). While it stands every later
+ *                       call of that agent is refused, with words that open HELD AFTER A REFUSAL, repeat what was first refused and say that
+ *                       another command, tool or wording for the same end is a second route and that the agent writes its report and hands
+ *                       back REFUSED with the refusal's words. Two kinds of call pass it: the agent's own return (AGENT_RETURN) and a Write or an
+ *                       Edit of a step's report, a file directly in `progress/` of the scratchpad named `step-N-report.txt` or
+ *                       `step-N-K-report.txt`. A typed message does not remove it, and nothing does while that agent lives; the main thread and
+ *                       every other agent are not held by it. An agent the typed word hold refuses under a stop is held the same way. The report
+ *                       that passes is the report of the step the agent was sent: its number is read from the opening of the agent's own
+ *                       record with the page (`agentSent`), and another step's report does not pass; where the record is not found or names no
+ *                       step, the report of any step passes.
+ *                  the page's files hold (key `files`, directly after the change of directory hold): a call of an agent that writes a file, by Write,
+ *                       Edit, MultiEdit or NotebookEdit or by a Bash line whose redirect, `sed -i` or `tee` writes one, passes only where the file
+ *                       is in the session scratchpad or is named by the part headed Files this page may change of the page the agent was sent. The
+ *                       agent's own record is found by its id (`agentRecord`, with the readers of agent-read.mjs, loaded as the other readers are)
+ *                       and the page is read from the record's opening, in both shapes it has: the words the main thread sent, and the last line of
+ *                       the harness's note on a run script's task. Each path of the part is taken from the root of each repository of the session,
+ *                       and one that ends with a slash stands for every file under that folder. Where the record is not found or cannot be read,
+ *                       names no page, or the page holds no such part, only a write in the scratchpad passes, and the words say which it was. The words
+ *                       open WRITE OUTSIDE THE PAGE'S FILES and say that nothing lifts it for the agent. A git command is not judged by it, nor is a
+ *                       call of the main thread.
+ *                  the send hold (key `send`, directly before the run tier hold): on the main thread a call of Agent or Task and a launch of a Workflow
+ *                       pass only as a walk (`isWalkSend`), as the hub's run script launched for a page that stands as it was approved, or as a worker or
+ *                       a checker sent the path of such a page, the word step and a number, whatever model serves; the tier of the thread and the order of
+ *                       the script's launch and a step stay with the run tier hold. Every other send is refused, with words that open NO PAGE BEHIND THIS
+ *                       SEND and say that a read by an agent before a page exists is item P-654 and is not built. It sets no latch.
+ *                  the readers hold (key `readers`, directly after the manager hold): on the main thread, in every mode, a Bash line passes only
+ *                       where every command in it, at any depth as the shell reader gives its commands, is a reader, and no redirect in it writes a
+ *                       file. A reader is judged as the old plan guard judged one (`notReader`): the first word is in a list of readers, and the
+ *                       ones that can write when asked to carry a limit each (`sed` only as a print, `find` with no action that runs or writes,
+ *                       `sort` with no output file, `awk` with no redirect, `tee` and `xargs` never, `git` only with a reading subcommand in its
+ *                       reading form). `node` passes in three forms only: with --check; on the program.mjs of a copy of the hub (`hubCopies`) with
+ *                       `stands`, alone or with --check; and on the session-guards.test.mjs of such a copy with --plants --dry, alone or with
+ *                       --files= and names. `gh` is a reader only as `gh api` with the method GET named, or with no method named and no field or
+ *                       input. What the shell reader cannot read as commands is refused. The words open NOT A READER, name the command, say that
+ *                       the main thread's shell reads and a worker does the rest, and say that the line is sent again with readers or the Read,
+ *                       Grep or Glob tool is used. It sets no latch, and an agent's call is not judged by it.
  *                  Then each repository's own hooks run.
  *   Stop           on the main thread, stop-guard.mjs from this folder is run once with the payload on its input and its refusal is
  *                  returned, whether or not a repository's settings carry a shim for it; then each repository's own other hooks.
@@ -62,7 +107,7 @@
  * It cannot block a session by its own fault: an error thrown anywhere outside the push guard's own refusal is printed to the error
  * output and the event exits 0. It imports only node's own modules.
  */
-import { existsSync, readFileSync, writeFileSync, appendFileSync, readdirSync, mkdirSync, realpathSync, statSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, appendFileSync, readdirSync, mkdirSync, realpathSync, statSync, rmSync, openSync, readSync, closeSync } from 'node:fs';
 import { join, dirname, resolve, basename } from 'node:path';
 import { homedir, tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -78,6 +123,10 @@ try { shell = await import('./shell-words.mjs'); } catch { shell = null; }
 // The push guard's reading of a checker's answer serves the walk of a page as well: one reading, held by the push guard's own cases.
 let pushGuard = null;
 try { pushGuard = await import('./push-guard.mjs'); } catch { pushGuard = null; }
+// The readers of a session's agents (`sessionFiles`, `agentFiles`) find an agent's own record; loaded here as the readers above are, so a copy
+// of the dispatcher with no agent-read.mjs beside it still runs, and the hold that needs the record then says it could not be loaded.
+let agentRead = null;
+try { agentRead = await import('./agent-read.mjs'); } catch { agentRead = null; }
 
 const HUB = dirname(fileURLToPath(import.meta.url));
 const EVENTS = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'Stop', 'PreModelSwitch', 'PostModelSwitch', 'ConfigChange'];
@@ -572,8 +621,13 @@ function holdWord(p) {
   return null;
 }
 
-// The main thread's latch is the session's file; an agent's refusal writes none.
-const latchFile = (p) => join(process.env.REFUSAL_LATCH_DIR || join(homedir(), '.claude', 'refusal-latch'), `${safeId(p)}.json`);
+// The main thread's latch is the session's file. An agent's latch is its own file in the same folder, named by the session and the agent's id.
+const latchDir = () => process.env.REFUSAL_LATCH_DIR || join(homedir(), '.claude', 'refusal-latch');
+const latchFile = (p) => join(latchDir(), `${safeId(p)}.json`);
+const safeAgent = (p) => String(p?.agent_id || 'no-agent').replace(/[^A-Za-z0-9_-]/g, '_');
+const agentLatchFile = (p) => join(latchDir(), `${safeId(p)}.agent-${safeAgent(p)}.json`);
+// The mark of an agent's first refusal for a change of directory, which writes no latch.
+const agentCdMark = (p) => join(latchDir(), `${safeId(p)}.agent-${safeAgent(p)}.first-cd`);
 
 /**
  * The time a typed message was typed (lifted from the old dispatcher): the time of the latest queue enqueue before it carrying its words,
@@ -608,21 +662,87 @@ export function setLatch(p, reason) {
   return true;
 }
 
-/** Set the latch for a refusal, and never let a failure to write it change the refusal. */
+/** The latch standing for an agent, or null. It is the agent's own file: a typed message does not remove it. */
+export function agentLatchStanding(p) {
+  if (!p.agent_id) return null;
+  let l;
+  try { l = JSON.parse(readFileSync(agentLatchFile(p), 'utf8')); } catch { return null; }
+  return { at: Number(l?.at) || 0, tool: String(l?.tool ?? ''), reason: String(l?.reason ?? '') };
+}
+
+/** Record the latch of an agent after a refusal of its call; one that stands is never moved. The main thread's call writes none here. */
+export function setAgentLatch(p, reason) {
+  if (!p.agent_id || agentLatchStanding(p)) return false;
+  mkdirSync(latchDir(), { recursive: true });
+  writeFileSync(agentLatchFile(p), JSON.stringify({ at: Date.now(), tool: p.tool_name ?? '', reason: String(reason).slice(0, 1200) }, null, 1));
+  return true;
+}
+
+/** Set the latch for a refusal (the main thread's, or the agent's own), and never let a failure to write it change the refusal. */
 function latchAfter(p, reason) {
-  try { setLatch(p, reason); } catch (e) { process.stderr.write(`hook-dispatch.mjs: the latch was not written: ${e?.message ?? e}\n`); }
+  try { if (p.agent_id) setAgentLatch(p, reason); else setLatch(p, reason); } catch (e) { process.stderr.write(`hook-dispatch.mjs: the latch was not written: ${e?.message ?? e}\n`); }
+}
+
+/** Is the call a held agent's write of the report of a step: `step-N-report.txt` or `step-N-K-report.txt` directly in `progress/` of the scratchpad? */
+function isAgentReportWrite(p) {
+  if (!/^(?:Write|Edit)$/.test(String(p.tool_name ?? ''))) return false;
+  const f = p.tool_input?.file_path;
+  if (!f) return false;
+  const a = absPath(p, f);
+  const m = /^step-(\d+)(?:-\d+)?-report\.txt$/.exec(basename(a));
+  if (!m || !isProgressFile(a, p.session_id)) return false;
+  // The report of the step the agent was sent: where its record is found and names a step, another step's report does not pass.
+  let sent = null;
+  try { sent = agentSent(p); } catch { sent = null; }
+  return !(sent && sent.step != null && Number(m[1]) !== sent.step);
+}
+
+/** The latch hold for an agent: while its latch stands every call is refused but its own return and the write of a step's report. */
+function holdAgentLatch(p) {
+  const l = agentLatchStanding(p);
+  if (!l) return null;
+  if (AGENT_RETURN.test(String(p.tool_name ?? '')) || isAgentReportWrite(p)) return null;
+  return `HELD AFTER A REFUSAL: an earlier call of this agent (${l.tool || 'a call'}) was refused, and every later call of it is refused but its own return and the write of its step's report. `
+    + `What this agent was first refused: ${l.reason}\n`
+    + WHY_LATCH
+    + 'Another command, tool or wording for the same end is a second route, not a fresh start. Write the step\'s report and hand back REFUSED with the refusal\'s words. '
+    + 'Nothing lifts this for this agent, and a typed message does not; the main thread and the other agents are not held by it.';
 }
 
 /** HOLD 2. @returns {string|null} the refusal, or null. */
 function holdLatch(p) {
   const tool = String(p.tool_name ?? '');
-  if (p.agent_id || READS.has(tool) || tool === 'TaskStop') return null;
+  if (p.agent_id) return holdAgentLatch(p);
+  if (READS.has(tool) || tool === 'TaskStop') return null;
   const l = latchStanding(p);
   if (!l) return null;
   return `REFUSAL LATCH: an earlier call of the main thread (${l.tool || 'a call'}) was refused, and that route stays closed until the next typed message. `
     + `Until then only reads and TaskStop pass. What was first refused: ${l.reason}\n`
     + WHY_LATCH
     + 'Say in plain text what was refused and end the turn. Another command, tool or wording for the same end is a second route, not a fresh start.';
+}
+
+const CD_TEXT = 'CHANGE OF DIRECTORY: a Bash line that runs cd, pushd or popd is refused for the main thread and for every agent. Every path is written in full, git takes -C and npm takes --prefix, '
+  + 'and the same line sent again with full paths lifts it. ';
+const CD_FIRST = 'This is the first refusal of an agent\'s change of directory, so it writes no latch for this agent; a second one writes it. ';
+// The refusal that wrote no latch in this process, so that `main` does not write one for it.
+let noLatchRefusal = null;
+
+/** HOLD CD. @returns {string|null} the refusal, or null. Words of cd, pushd or popd inside a quoted string are no command. */
+function holdCd(p) {
+  if (String(p.tool_name ?? '') !== 'Bash') return null;
+  const { shell: line } = shell.heredocs(String(p.tool_input?.command ?? ''));
+  const found = shell.commandsIn(line).some((seg) => seg.any !== 'code' && /^(?:cd|pushd|popd)$/.test(basename(String(seg.words[shell.commandWordIndex(seg.words)] ?? '').replace(/^(?:<\(|\()+/, ''))));
+  if (!found) return null;
+  if (p.agent_id && !existsSync(agentCdMark(p))) {
+    try {
+      mkdirSync(latchDir(), { recursive: true });
+      writeFileSync(agentCdMark(p), JSON.stringify({ at: Date.now() }));
+      noLatchRefusal = CD_TEXT + CD_FIRST;
+      return noLatchRefusal;
+    } catch { /* the first refusal cannot be marked, so it is the one that latches */ }
+  }
+  return CD_TEXT;
 }
 
 /** Program words after a git command's own options: the subcommand and what follows it. */
@@ -708,6 +828,364 @@ function holdManager(p) {
     if (writtenFiles(seg.words).some((t) => outsideScratch(p, t))) return MANAGER_TEXT('a command that writes a file outside the session scratchpad');
   }
   return null;
+}
+
+// ---- the main thread's shell passes only readers ----
+
+/** The commands that read. A command of this set passes only within the limits that `notReader` sets on the ones that can write when asked to. */
+const READER_COMMANDS = new Set([
+  'cat', 'ls', 'head', 'tail', 'wc', 'sort', 'uniq', 'cut', 'tr', 'grep',
+  'rg', 'egrep', 'fgrep', 'find', 'jq', 'echo', 'printf', 'pwd', 'basename',
+  'dirname', 'realpath', 'stat', 'file', 'diff', 'column', 'date', 'true',
+  'test', '[', 'which', 'type', 'ps', 'df', 'du', 'git', 'sed',
+  'awk', 'node', 'xargs', 'tee', 'gh',
+]);
+/** The subcommands of git that read; `branch`, `tag`, `remote` and `config` read only in the forms `notReader` names. */
+const READ_GIT = new Set([
+  'log', 'status', 'diff', 'show', 'rev-parse', 'rev-list', 'ls-files',
+  'ls-tree', 'cat-file', 'merge-base', 'describe', 'blame', 'shortlog',
+  'grep', 'count-objects', 'var', 'help', 'branch', 'tag', 'remote', 'ls-remote', 'config',
+]);
+// A sed script that only prints: an address, then one print-class command, or a substitution or a transliteration with no flag that writes.
+const SED_ADDR = String.raw`(?:\d+|\$|/(?:\\.|[^/\\])*/)`;
+const SED_READ = new RegExp(String.raw`^(?:${SED_ADDR}(?:,${SED_ADDR})?!?)?\s*(?:[p=lqQdnNPDhHgGx]`
+  + String.raw`|s(.)(?:\\.|(?!\1).)*\1(?:\\.|(?!\1).)*\1[gpiIm0-9]*`
+  + String.raw`|y(.)(?:\\.|(?!\2).)*\2(?:\\.|(?!\2).)*\2)?$`);
+
+const READERS_TEXT = (what) => `NOT A READER: ${what} is refused on the main thread. On the main thread a shell line passes only where every command in it reads, in every mode. `
+  + 'The main thread\'s shell reads and a worker does the rest: send the line again with readers (cat, ls, grep, head, tail, wc, a git read), or use the Read, Grep or Glob tool, '
+  + 'or have a worker do it as a step of an approved page. This sets no latch, and it does not judge an agent\'s call. ';
+
+/** @returns {string} the line with every quoted string and every escaped character taken out, so that a `>` that stands in a quotation is no redirect. */
+function outsideQuotes(line) {
+  const s = String(line);
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '\'') { const j = s.indexOf('\'', i + 1); i = j < 0 ? s.length : j; continue; }
+    if (c === '"') { i++; while (i < s.length && s[i] !== '"') { if (s[i] === '\\') i++; i++; } continue; }
+    if (c === '\\') { i++; continue; }
+    out += c;
+  }
+  return out;
+}
+/** Does the text hold a redirect to a file? `2>&1`, `>&2` and anything aimed at /dev/null write none. */
+function redirectsToFile(text) {
+  return outsideQuotes(text).replace(/\d*>&\d+|&>>?\s*\/dev\/null|\d*>>?\s*\/dev\/null/g, '').includes('>');
+}
+
+/**
+ * Is a simple command no reader? A reader is judged as the old plan guard judged one: the first word is in the set, and the readers that
+ * can write when asked to carry a limit each (`sed` only as a print, `find` with no action that runs or writes, `sort` with no output file,
+ * `awk` with no redirect, `tee` and `xargs` never, `git` only with a reading subcommand in its reading form). `node` passes in three forms
+ * only and `gh` only as a GET of `gh api`.
+ * @param {object} p  the call's payload.
+ * @param {string[]} words  the words of one simple command.
+ * @returns {string|null} what is not a reader, in words, or null for a reader.
+ */
+function notReader(p, words) {
+  let ws = words.map(String);
+  // A time zone set in front of `date` is a clock read; the same assignment in front of any other command is an unknown first word.
+  if (/^TZ=[A-Za-z]+(?:\/[A-Za-z_+-]+)+$/.test(ws[0]) && ws[1] === 'date') ws = ws.slice(1);
+  const w = ws[0].replace(/^(?:<\(|\()+/, '');
+  if (!READER_COMMANDS.has(w)) return `"${w}", which is not a known read-only command`;
+  if (w === 'sed') {
+    if (!ws.includes('-n')) return 'sed without -n, which can write in place';
+    if (ws.some((x) => /^-[a-zA-Z]*i|^--in-place/.test(x))) return 'sed -i, which writes in place';
+    const scripts = ws.includes('-e')
+      ? ws.flatMap((x, k) => (ws[k - 1] === '-e' ? [x] : []))
+      : [ws.slice(1).find((x) => !x.startsWith('-')) ?? ''];
+    for (const s of scripts) for (const part of s.split(/[;\n]/)) {
+      if (!SED_READ.test(part.trim())) return `the sed command "${part.trim()}", which is not a print-only one (a w command writes a file)`;
+    }
+  }
+  if (w === 'find' && ws.some((x) => /^-(exec|execdir|ok|okdir|delete|fprint|fprint0|fprintf|fls)$/.test(x))) return 'find with an action that runs or writes';
+  if (w === 'sort' && ws.some((x) => /^-[a-zA-Z]*o|^--output/.test(x))) return 'sort -o, which writes a file';
+  if (w === 'awk' && ws.some((x) => x.includes('>'))) return 'awk with a redirect';
+  if (w === 'tee') return 'tee, which writes';
+  if (w === 'xargs') return 'xargs, which runs an unchecked command';
+  if (w === 'git') {
+    // The first word after `git` that is no flag, skipping the argument of a flag that takes one: `git -C dir log` is a log.
+    let sub = '';
+    for (let k = 1; k < ws.length; k++) {
+      if (['-C', '-c', '--git-dir', '--work-tree', '--namespace'].includes(ws[k])) { k++; continue; }
+      if (ws[k].startsWith('-')) continue;
+      sub = ws[k]; break;
+    }
+    if (!READ_GIT.has(sub)) return `"git ${sub}", which is not read-only`;
+    // `config` reads with one key or with a listing flag and writes with a value, an add, an unset, a replace, a rename, a removal or an edit.
+    if (sub === 'config') {
+      const after = ws.slice(ws.indexOf('config') + 1);
+      const flags = after.filter((x) => x.startsWith('-'));
+      const rest = after.filter((x) => !x.startsWith('-'));
+      const allowed = new Set(['--get', '--get-all', '--get-regexp', '--list', '-l', '--local', '--global', '--system', '--worktree', '--show-origin', '--null', '-z', '--name-only']);
+      if (flags.some((x) => !allowed.has(x))) return '"git config" with a flag that can write';
+      if (flags.some((x) => ['--list', '-l'].includes(x)) ? rest.length > 0 : rest.length !== 1) return '"git config" with a second word, which is a value and writes';
+    }
+    // `branch`, `tag` and `remote` read bare and write with an argument.
+    if (['branch', 'tag', 'remote'].includes(sub)) {
+      const after = ws.slice(ws.indexOf(sub) + 1).filter((x) => !['-v', '-vv', '-a', '-l', '--list', '--all', 'show'].includes(x));
+      if (after.length > 0) return `"git ${sub} ${after[0]}", which can write`;
+    }
+  }
+  if (w === 'gh') {
+    if (ws[1] !== 'api') return `"${ws.slice(0, 2).join(' ')}", which is not a call of gh api`;
+    const args = ws.slice(2);
+    const methods = [];
+    for (let k = 0; k < args.length; k++) {
+      const a = args[k];
+      if (a === '-X' || a === '--method') { methods.push(String(args[k + 1] ?? '')); k++; continue; }
+      const m = /^(?:-X|--method=)(.+)$/.exec(a);
+      if (m) methods.push(m[1]);
+    }
+    if (methods.length) {
+      if (!methods.every((m) => m.toUpperCase() === 'GET')) return `"gh api" with the method ${methods.find((m) => m.toUpperCase() !== 'GET')}, which is not GET`;
+    } else if (args.some((a) => /^(?:-[fF]|--field|--raw-field|--input)/.test(a))) {
+      return '"gh api" with a field or an input and no method named, which makes the call a POST';
+    } else if (args.includes('graphql')) {
+      return '"gh api graphql" with no method named, which is a POST';
+    }
+  }
+  if (w === 'node') {
+    const args = ws.slice(1);
+    const file = args[0] !== undefined && !args[0].startsWith('-') ? absPath(p, args[0]) : null;
+    const inCopy = file !== null && hubCopies(p).includes(canon(dirname(file)));
+    const rest = args.slice(1);
+    if (inCopy && basename(file) === 'program.mjs') {
+      if (!(rest.length === 1 && rest[0] === 'stands') && !(rest.length === 2 && rest[0] === 'stands' && rest[1] === '--check')) return `node on ${args[0]} with something other than stands, alone or with --check`;
+    } else if (inCopy && basename(file) === 'session-guards.test.mjs') {
+      const named = rest.filter((a) => /^--files=[A-Za-z0-9_.,-]+$/.test(a));
+      const others = rest.filter((a) => !/^--files=/.test(a));
+      const ok = others.length === 2 && others.includes('--plants') && others.includes('--dry') && named.length <= 1 && named.length === rest.length - 2;
+      if (!ok) return `node on ${args[0]} with something other than --plants --dry, alone or with --files= and names`;
+    } else if (!ws.includes('--check')) return 'node, which runs arbitrary code';
+  }
+  return null;
+}
+
+/** HOLD 4. The main thread's shell, in every mode. @returns {string|null} the refusal, or null. An agent's call is not judged. */
+function holdReaders(p) {
+  if (p.agent_id || String(p.tool_name ?? '') !== 'Bash') return null;
+  const { shell: line } = shell.heredocs(String(p.tool_input?.command ?? ''));
+  let segs;
+  try { segs = shell.commandsIn(line); } catch { return READERS_TEXT('a line that the shell reader could not read as commands'); }
+  let subs = [];
+  try { subs = shell.substitutionsIn(line).map((s) => s.body); } catch { /* the line's own text is judged below */ }
+  if ([line, ...subs].some(redirectsToFile)) return READERS_TEXT('a redirect that writes a file');
+  for (const seg of segs) {
+    if (seg.any === 'code' || !seg.words.length) continue;
+    const why = notReader(p, seg.words);
+    if (why) return READERS_TEXT(why);
+  }
+  return null;
+}
+
+// ---- an agent's own record, the page it was sent, and the files that page names ----
+
+/**
+ * The agent's own record, found from its call: by the call's `agent_id`, among the files `agentFiles` gives for the `subagents` folder beside the
+ * main thread's record (`mainTranscript` gives that record from the payload's path, whether it names the main thread's or the agent's own), and
+ * failing that through the session's id (`sessionFiles`). A run's agent keeps its record one level below `subagents/workflows/<run>/`.
+ * @returns {{file: string|null, why?: string}} the file, or null with what was met.
+ */
+function agentRecord(p) {
+  const id = String(p?.agent_id ?? '');
+  if (!/^[\w-]+$/.test(id)) return { file: null, why: 'the call names no agent' };
+  if (!agentRead) return { file: null, why: 'the readers of a session\'s agents (agent-read.mjs) could not be loaded, so its record was not found' };
+  const dirs = [];
+  const main = mainTranscript(p);
+  if (main.endsWith('.jsonl')) dirs.push(join(main.slice(0, -'.jsonl'.length), 'subagents'));
+  try { const s = agentRead.sessionFiles(String(p?.session_id ?? '')); if (s) dirs.push(s.agents); } catch { /* not found below */ }
+  for (const d of dirs) {
+    const hit = agentRead.agentFiles(d).find((a) => a.id === id);
+    if (hit) return { file: hit.file };
+  }
+  return { file: null, why: 'the agent\'s own record was not found' };
+}
+
+const RECORD_HEAD = 4 * 1024 * 1024;
+/** The texts of the user messages that stand before the first reply of an agent's record, or null where the file cannot be read. */
+function openingTexts(file) {
+  let fd;
+  try {
+    fd = openSync(file, 'r');
+    const size = statSync(file).size;
+    const buf = Buffer.alloc(Math.min(size, RECORD_HEAD));
+    const n = readSync(fd, buf, 0, buf.length, 0);
+    const lines = buf.toString('utf8', 0, n).split('\n');
+    if (size > n) lines.pop();
+    const out = [];
+    for (const l of lines) {
+      if (!l) continue;
+      let e;
+      try { e = JSON.parse(l); } catch { continue; }
+      if (e?.type === 'assistant') break;
+      if (e?.type !== 'user') continue;
+      const c = e.message?.content;
+      out.push(typeof c === 'string' ? c : Array.isArray(c) ? c.filter((b) => b?.type === 'text').map((b) => b.text ?? '').join('\n') : '');
+    }
+    return out;
+  } catch { return null; } finally { if (fd !== undefined) closeSync(fd); }
+}
+
+const SENT_LINE = /^(\S+) (?:step (\d+)|walk)$/;
+/**
+ * The page an agent was sent and the step, read from the opening of its own record. An agent the main thread sent has as its first message the
+ * words it was sent: a page's path, the word step and a number, or the word walk. An agent of the run script has two messages before its first
+ * reply, the harness's relay of the typed request and its note on a computed task, whose last line is the words the script sent, set in by two
+ * spaces. So the page is the path under ~/.claude/plans/ on the last line of that kind, leading spaces set aside, among the messages before
+ * the agent's first reply.
+ * @returns {{page?: string, step?: number|null, why?: string}} the page and its step (null for a walk), or what was met.
+ */
+function agentSent(p) {
+  const rec = agentRecord(p);
+  if (!rec.file) return { why: rec.why };
+  const texts = openingTexts(rec.file);
+  if (texts === null) return { why: 'the agent\'s own record could not be read' };
+  const plans = join(homedir(), '.claude', 'plans') + '/';
+  let found = null;
+  for (const t of texts) {
+    for (const line of t.split('\n')) {
+      const m = SENT_LINE.exec(line.trim());
+      if (!m) continue;
+      const page = absPath(p, m[1]);
+      if (page.startsWith(plans)) found = { page, step: m[2] === undefined ? null : Number(m[2]) };
+    }
+  }
+  return found ?? { why: 'the opening of the agent\'s own record names no page' };
+}
+
+/**
+ * The paths of the part headed Files this page may change: the lines of the first fenced block after that heading. A path is from the root
+ * of a repository, and one that ends with a slash stands for every file under that folder.
+ * @returns {string[]|null} the paths, or null where the page holds no such part.
+ */
+function pageFiles(text) {
+  const lines = String(text).split('\n');
+  const h = lines.findIndex((l) => /^#{1,6}\s+Files this page may change\s*$/.test(l));
+  if (h < 0) return null;
+  let i = h + 1;
+  while (i < lines.length && !/^```/.test(lines[i]) && !/^#{1,6}\s/.test(lines[i])) i++;
+  if (i >= lines.length || !/^```/.test(lines[i])) return null;
+  const out = [];
+  for (i++; i < lines.length && !/^```/.test(lines[i]); i++) {
+    const s = lines[i].trim().replace(/^\.\//, '');
+    if (s && !s.startsWith('/') && !s.startsWith('..')) out.push(s);
+  }
+  return out;
+}
+
+/** The repositories of the session: the launch folder where it is one, and those `reposUnder` gives. */
+function sessionRepos(p) {
+  const root = resolve(process.env.CLAUDE_PROJECT_DIR || p.cwd || process.cwd());
+  const out = reposUnder(root);
+  if (existsSync(join(root, '.git')) && !out.includes(root)) out.unshift(root);
+  return out;
+}
+
+/** Does the part's list name the file, each path taken from the root of each repository of the session? */
+function namedByPage(p, abs, paths) {
+  return sessionRepos(p).some((repo) => paths.some((f) => {
+    const full = resolve(repo, f);
+    return f.endsWith('/') ? abs.startsWith(full + '/') : abs === full;
+  }));
+}
+
+/** The files a call writes, as the call names them: the path of a Write, Edit, MultiEdit or NotebookEdit, and the targets of a Bash line's redirect, `sed -i` and `tee`. */
+function callWrites(p) {
+  const tool = String(p.tool_name ?? '');
+  if (FILE_WRITES.has(tool)) {
+    const f = String(p.tool_input?.file_path ?? p.tool_input?.notebook_path ?? '');
+    return f ? [absPath(p, f)] : [];
+  }
+  if (tool !== 'Bash') return [];
+  const out = [];
+  const { shell: line } = shell.heredocs(String(p.tool_input?.command ?? ''));
+  for (const seg of shell.commandsIn(line)) {
+    if (seg.any === 'code') continue;
+    for (const t of [...redirectTargets(seg.words), ...writtenFiles(seg.words)]) if (outsideScratch(p, t)) out.push(absPath(p, t));
+  }
+  return out;
+}
+
+const WHY_FILES = 'Why: a page is approved with the files it names, so a write of any other file puts work under a page nobody approved. ';
+/**
+ * HOLD `files`: an agent writes only the files its page names and the scratchpad.
+ * @returns {string|null} the refusal, or null. The main thread, a read and a git command pass; a refusal of an agent's call writes that agent's latch.
+ */
+function holdFiles(p) {
+  if (!p.agent_id) return null;
+  const outside = callWrites(p).filter((a) => !inScratchpad(a, p.session_id));
+  if (!outside.length) return null;
+  const sent = agentSent(p);
+  let why;
+  let paths = null;
+  if (!sent.page) why = `no page was read for this agent (${sent.why}), so only a write in the session scratchpad passes`;
+  else {
+    let text = null;
+    try { text = readFileSync(sent.page, 'utf8'); } catch { text = null; }
+    paths = text === null ? null : pageFiles(text);
+    if (text === null) why = `the page ${sent.page} could not be read, so only a write in the session scratchpad passes`;
+    else if (paths === null) why = `the page ${sent.page} holds no part headed Files this page may change, so only a write in the session scratchpad passes`;
+  }
+  const bad = paths === null ? outside[0] : outside.find((a) => !namedByPage(p, a, paths));
+  if (bad === undefined) return null;
+  return `WRITE OUTSIDE THE PAGE'S FILES: ${bad} is not a file ${sent.page ? `the page ${sent.page} names` : 'any page this agent was sent names'}${why ? `: ${why}` : ''}. `
+    + 'An agent writes only the files its page names, in the part headed Files this page may change, and the session scratchpad. '
+    + WHY_FILES
+    + 'Nothing lifts this for the agent: the step ends, and the page is changed at the button.';
+}
+
+/**
+ * The page a launch of the hub's run script is for: the call's `args.page`, where `scriptPath` is the launch folder's run script or the installed
+ * one, or `script` is the installed one's text. The tier and the mode of the run are the run tier hold's, and are no part of this reading.
+ * @returns {string} the page's path, or ''.
+ */
+function launchedPageOf(p, input) {
+  const script = runScript(p);
+  // The installed hub's own run script stands beside this dispatcher, at the same place in every session, whatever the launch folder is.
+  const installed = join(HUB, 'plans', 'native', 'run-page.js');
+  const inFolder = (input) => (script && canon(absPath(p, String(input?.scriptPath ?? ''))) === canon(script) && typeof input?.args?.page === 'string' ? absPath(p, input.args.page) : '');
+  const inInstalled = (input) => (canon(absPath(p, String(input?.scriptPath ?? ''))) === canon(installed) && typeof input?.args?.page === 'string' ? absPath(p, input.args.page) : '');
+  // Where the session's folder holds no copy of the script, an app's above all, the harness takes no script by a path outside that folder,
+  // so the installed script is given as its text: the launch passes where that text is the installed file's, whole.
+  let installedText = null;
+  try { installedText = readFileSync(installed, 'utf8'); } catch { /* none installed */ }
+  const inText = (input) => (installedText !== null && typeof input?.script === 'string' && input.script.trim() === installedText.trim() && typeof input?.args?.page === 'string' ? absPath(p, input.args.page) : '');
+  return inFolder(input) || inInstalled(input) || inText(input);
+}
+
+/**
+ * The page a worker or a checker was sent as a step: the call's prompt is a path, the word step and a number, and its role is a worker or a checker.
+ * The hold on a send and the hold on the run's tier read a step the same way.
+ * @returns {string|false} the page's path, or false where the call is no such step.
+ */
+function sentStepPage(p) {
+  const m = /^(\S+) step \d+$/.exec(String(p.tool_input?.prompt ?? '').trim());
+  const role = String(p.tool_input?.subagent_type ?? '');
+  if (!m || !(role === 'worker' || role === 'checker')) return false;
+  return absPath(p, m[1]);
+}
+
+const SEND_TEXT = 'NO PAGE BEHIND THIS SEND: on the main thread an Agent or Task call and a launch of a Workflow pass in three cases only: a walk, the checker sent the path of a page directly under ~/.claude/plans/ and the word walk in plan mode; '
+  + 'the hub\'s run script launched for a page that stands as it was approved; and a worker or a checker sent the path of a page that stands as it was approved, the word step and a number. '
+  + 'A read by an agent before a page exists is item P-654 of the list and is not built. A page approved at the button lifts this. '
+  + 'Why: an agent sent with no page behind it works on what nobody approved, and a lower tier left to meet it judges alone. ';
+/**
+ * HOLD `send`: on the main thread, a send of an agent or a launch of a run needs a page behind it.
+ * @returns {string|null} the refusal, or null. An agent's call and any other tool pass; no latch is set.
+ */
+function holdSend(p) {
+  const tool = String(p.tool_name ?? '');
+  if (p.agent_id || !(tool === 'Agent' || tool === 'Task' || tool === 'Workflow')) return null;
+  if (isWalkSend(p)) return null;
+  if (tool === 'Workflow') {
+    const page = launchedPageOf(p, p.tool_input);
+    return page && approvedAsItStands(p, page) ? null : SEND_TEXT;
+  }
+  const page = sentStepPage(p);
+  if (page && approvedAsItStands(p, page)) return null;
+  return SEND_TEXT;
 }
 
 // ---- the read at a start and the approved page ----
@@ -1448,23 +1926,11 @@ function approvedAsItStands(p, page) {
 function isRunSend(p, id) {
   if (!isTopTier(id) || /plan/i.test(String(p.permission_mode ?? ''))) return false;
   const tool = String(p.tool_name ?? '');
-  const script = runScript(p);
-  // The installed hub's own run script stands beside this dispatcher, at the same place in every session, whatever the launch folder is.
-  const installed = join(HUB, 'plans', 'native', 'run-page.js');
-  const inFolder = (input) => (script && canon(absPath(p, String(input?.scriptPath ?? ''))) === canon(script) && typeof input?.args?.page === 'string' ? absPath(p, input.args.page) : '');
-  const inInstalled = (input) => (canon(absPath(p, String(input?.scriptPath ?? ''))) === canon(installed) && typeof input?.args?.page === 'string' ? absPath(p, input.args.page) : '');
-  // Where the session's folder holds no copy of the script, an app's above all, the harness takes no script by a path outside that folder,
-  // so the installed script is given as its text: the launch passes where that text is the installed file's, whole.
-  let installedText = null;
-  try { installedText = readFileSync(installed, 'utf8'); } catch { /* none installed */ }
-  const inText = (input) => (installedText !== null && typeof input?.script === 'string' && input.script.trim() === installedText.trim() && typeof input?.args?.page === 'string' ? absPath(p, input.args.page) : '');
-  const launched = (input) => inFolder(input) || inInstalled(input) || inText(input);
+  const launched = (input) => launchedPageOf(p, input);
   if (tool === 'Workflow') { const page = launched(p.tool_input); return !!page && !!approvedAsItStands(p, page); }
   if (tool !== 'Agent') return false;
-  const m = /^(\S+) step \d+$/.exec(String(p.tool_input?.prompt ?? '').trim());
-  const role = String(p.tool_input?.subagent_type ?? '');
-  if (!m || !(role === 'worker' || role === 'checker')) return false;
-  const page = absPath(p, m[1]);
+  const page = sentStepPage(p);
+  if (!page) return false;
   const ok = approvedAsItStands(p, page);
   if (!ok) return false;
   return ok.entries.slice(ok.at + 1).some((e) => e?.type === 'assistant' && !e.isSidechain && !e.agentId && Array.isArray(e.message?.content)
@@ -1528,7 +1994,7 @@ function holdDecision(p) {
  * @returns {string|null} the first refusal. A hold that throws is set aside, one line goes to the error output and the call passes it.
  */
 function holds(p) {
-  for (const [key, name, hold] of [['read', 'the read hold', holdRead], ['word', 'the typed word hold', holdWord], ['latch', 'the latch hold', holdLatch], ['manager', 'the manager hold', holdManager], ['plan', 'the plan file hold', holdPlan], ['drawn', 'the drawn page hold', holdDrawn],['eject', 'the eject hold', holdEject], ['walk', 'the walk hold', holdWalk], ['decision', 'the decision hold', holdDecision], ['runtier', 'the run tier hold', holdRunTier], ['sendtier', 'the send tier hold', holdSendTier]]) {
+  for (const [key, name, hold] of [['read', 'the read hold', holdRead], ['word', 'the typed word hold', holdWord], ['latch', 'the latch hold', holdLatch], ['cd', 'the change of directory hold', holdCd], ['files', 'the page\'s files hold', holdFiles], ['manager', 'the manager hold', holdManager], ['readers', 'the readers hold', holdReaders], ['plan', 'the plan file hold', holdPlan], ['drawn', 'the drawn page hold', holdDrawn],['eject', 'the eject hold', holdEject], ['walk', 'the walk hold', holdWalk], ['decision', 'the decision hold', holdDecision], ['send', 'the send hold', holdSend], ['runtier', 'the run tier hold', holdRunTier], ['sendtier', 'the send tier hold', holdSendTier]]) {
     try {
       if (process.env.HOOK_DISPATCH_THROW === key) throw new Error('planted fault');
       const why = hold(p);
@@ -1600,7 +2066,11 @@ async function main(event, raw, p) {
       return 2;
     }
     const held = holds(p);
-    if (held) { process.stderr.write(held + '\n'); return 2; }
+    if (held) {
+      process.stderr.write(held + '\n');
+      if (p.agent_id && held !== noLatchRefusal) latchAfter(p, held);
+      return 2;
+    }
     // Before a send of an agent or a workflow passes, the typed messages the tail holds are filed, so that a checker reads every one typed up to its send.
     if (!p.agent_id && NEW_STARTS.has(tool)) {
       try { keepTypedMessages(p); } catch (e) { process.stderr.write(`hook-dispatch.mjs: the typed messages were not kept current: ${e?.message ?? e}\n`); }

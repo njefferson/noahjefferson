@@ -7847,7 +7847,9 @@ Depends: none.
 
 ### P-711. Q-HUB-657: An agent can go on after a refusal and can write outside its page's files
 
-Repository: hub. Goal: 6. State: open. Plan: none.
+Repository: hub. Goal: 6. State: done. Plan: none.
+
+Done: An agent that the dispatcher refuses is held to its report and its hand-back, an agent's write is refused outside its page's files and the scratchpad, a change of directory is refused for every thread, the main thread's shell passes only commands that read, and an agent is sent only as a walk or as a step of a page that stands as approved, each with a case in a planted repository of an app started alone.
 
 Acceptance: Each of the five has a case each way and a planted failure, brought from the suite of commit 4ea3157 where it holds one; each refusal says what it holds and what lifts it; the running page says the way out where the hub's own code is what is broken; no hold stops a step that keeps to its page; and the same holds in a session started in an app's repository alone.
 

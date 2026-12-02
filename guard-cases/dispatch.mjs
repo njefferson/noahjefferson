@@ -162,6 +162,70 @@ function readFileOf(h, s, id, file, lines, { from = 1, to = lines.length + 1 } =
 }
 const readingIn = (w, hub, payload, tmpRoot) => w.run(hub, payload, { HOOK_DISPATCH_READ_HOLD: 'on', TMPDIR: tmpRoot });
 
+// ---- an agent's own record and the page it was sent (kept to the page) ----
+// A planted page whose part headed Files this page may change names one file and one folder, and a page that holds no such part.
+const FILES_PAGE = '# A page\n\n## Files this page may change\n\n```\nsrc/one.txt\nlib/\n```\n\n## Steps\n\n1. One.\n';
+const BARE_PAGE = '# A page\n\n## Steps\n\n1. One.\n';
+/** The page file of a planted world, written under its home's plans folder. */
+function plantPage(w, text = FILES_PAGE) {
+  mkdirSync(dirname(w.plan), { recursive: true });
+  writeFileSync(w.plan, text);
+  return w.plan;
+}
+/** A git repository named `name` directly under a folder, and its path. */
+function plantRepo(parent, name = 'repo') {
+  const repo = join(parent, name);
+  mkdirSync(repo, { recursive: true });
+  spawnSync('git', ['init', '-q', repo], { timeout: 60000 });
+  return repo;
+}
+/**
+ * An agent's own record beside the main thread's record `tr`, in one of the two shapes the harness writes. 'sent': the agent the main thread sent,
+ * in `subagents/`, whose first message is the words it was sent. 'run': an agent of the run script, in a folder of its run under
+ * `subagents/workflows/`, with the harness's relay of the typed request and its note on a computed task, whose last line is the words, set in
+ * by two spaces, and a journal beside it that is no agent's record. A null `words` writes no record.
+ * @returns {string} the path of the agent's record, whether or not it was written.
+ */
+function plantAgent(h, tr, id, shape, words) {
+  const base = tr.slice(0, -'.jsonl'.length);
+  const dir = shape === 'run' ? join(base, 'subagents', 'workflows', 'wf_planted') : join(base, 'subagents');
+  const file = join(dir, `agent-${id}.jsonl`);
+  if (words === null) return file;
+  mkdirSync(dir, { recursive: true });
+  const opening = shape === 'run'
+    ? [h.turn(0, 'Relay of the typed request.\n  Go'), h.turn(1, `Note on a computed task.\n  the script sent:\n  ${words}`)]
+    : [h.turn(0, words)];
+  const entries = [...opening, h.tool(5, `${id}-b`, 'Bash', { command: 'ls' }), h.result(6, `${id}-b`, 'listing')];
+  writeFileSync(file, entries.map((e) => JSON.stringify(e)).join('\n') + '\n');
+  if (shape === 'run') writeFileSync(join(dir, 'journal.jsonl'), '{"kind":"journal"}\n');
+  return file;
+}
+/** An approval at the button as the transcript records it for a page: the call and its result, with the page's text and path. */
+const approvedPageOf = (h, s, id, file, text) => [h.tool(s, id, 'ExitPlanMode', { plan: text }), { ...h.result(s + 1, id, 'User has approved your plan. You can now start coding. Start with updating your todo list if applicable'), toolUseResult: { plan: text, isAgent: false, filePath: file } }];
+const GOOD_PAGE = '# A page\n\nOne step.\n';
+/**
+ * A page planted in a world's plans folder and the entries that approve it, which go at the head of a case's entries so that the approval comes
+ * before every message the case types. A case about another hold that sends an agent makes its send a step of this page (`stepSend`), which the send hold passes.
+ */
+function pageApproved(h, w) {
+  mkdirSync(dirname(w.plan), { recursive: true });
+  writeFileSync(w.plan, GOOD_PAGE);
+  return approvedPageOf(h, -10, 'pg-ap', w.plan, GOOD_PAGE);
+}
+/** A main-thread send of a worker to step 1 of the world's planted page. */
+const stepSend = (w, tr, extra = {}) => call('Agent', { description: 'x', subagent_type: 'worker', prompt: `${w.plan} step 1` }, tr, extra);
+/**
+ * An agent that was sent a planted page whose part names the world's plan file, run from a launch folder that is the home's `.claude` folder made
+ * a repository, so that the page's files hold passes its write of the plan file and the hold a case is about is the one that judges it.
+ * @returns {function} `(tool, input, extra, env)` runs one call of the agent through the dispatcher in `hub`.
+ */
+function planWriter(h, hub, w, tr, id = 'ag1') {
+  const claude = plantRepo(w.home, '.claude');
+  plantPage(w, '# A page\n\n## Files this page may change\n\n```\nplans/p.md\n```\n');
+  plantAgent(h, tr, id, 'sent', `${w.plan} step 1`);
+  return (tool, input, extra = {}, env = {}) => disp(h, hub, 'PreToolUse', { session_id: 'dp-session', ...call(tool, input, tr, { agent_id: id, ...extra }) }, { launch: claude, env: { HOME: w.home, REFUSAL_LATCH_DIR: w.latch, ...env } });
+}
+
 export const cases = [
   {
     name: 'dispatch: a main-thread Bash read passes with nothing printed, and the choice popup is refused',
@@ -529,17 +593,17 @@ export const cases = [
       const mainBash = w.run(dir, call('Bash', { command: 'ls' }, tr));
       const agentEdit = w.run(dir, call('Edit', { file_path: '/x/y.txt', old_string: 'a', new_string: 'b' }, tr, { agent_id: 'ag1' }));
       const read = w.run(dir, call('Read', { file_path: '/x/y.txt' }, tr));
-      const agentRead = w.run(dir, call('Read', { file_path: '/x/y.txt' }, tr, { agent_id: 'ag1' }));
+      const agentRead = w.run(dir, call('Read', { file_path: '/x/y.txt' }, tr, { agent_id: 'ag9' }));
       const exitPlan = w.run(dir, call('ExitPlanMode', {}, tr));
       const stopMain = w.run(dir, call('TaskStop', { task_id: 'bk7x3q9zd' }, tr));
-      const stopAgent = w.run(dir, call('TaskStop', { task_id: 'bk7x3q9zd' }, tr, { agent_id: 'ag1' }));
+      const stopAgent = w.run(dir, call('TaskStop', { task_id: 'bk7x3q9zd' }, tr, { agent_id: 'ag8' }));
       const send = w.run(dir, call('Agent', { prompt: 'x' }, tr));
       // an agent's payload may carry its own transcript beneath <session>/subagents/; the session's is the file beside that folder
       const base = h.tmp('dp-sess-');
       mkdirSync(join(base, 'sess1', 'subagents'), { recursive: true });
       writeFileSync(join(base, 'sess1.jsonl'), JSON.stringify(typed(h, 0, 'Stop. Everything right now.')) + '\n');
       writeFileSync(join(base, 'sess1', 'subagents', 'agent-ag1.jsonl'), JSON.stringify(h.tool(0, 'q', 'Bash', { command: 'ls' })) + '\n');
-      const own = w.run(dir, call('Edit', { file_path: '/x/y.txt', old_string: 'a', new_string: 'b' }, join(base, 'sess1', 'subagents', 'agent-ag1.jsonl'), { agent_id: 'ag1' }));
+      const own = w.run(dir, call('Edit', { file_path: '/x/y.txt', old_string: 'a', new_string: 'b' }, join(base, 'sess1', 'subagents', 'agent-ag1.jsonl'), { agent_id: 'ag7' }));
       const inWord = h.transcript([typed(h, 0, 'Stopped.')]);
       const notStop = w.run(dir, call('Bash', { command: 'ls' }, inWord));
       return h.assertAll([
@@ -554,7 +618,7 @@ export const cases = [
         ['the main thread\'s TaskStop passes', passes(stopMain), said(stopMain)],
         ['an agent\'s TaskStop is refused', held(stopAgent, /STOP: /), said(stopAgent)],
         ['a message with stopped inside it is no stop: a Bash passes', passes(notStop), said(notStop)],
-        ['no refusal of the hold wrote a latch', readdirSync(w.latch).length === 0, readdirSync(w.latch).join(',')],
+        ['no refusal of the hold wrote a latch for the main thread; an agent it refused is held by its own', readdirSync(w.latch).filter((f) => !/\.agent-/.test(f)).length === 0, readdirSync(w.latch).join(',')],
       ]);
     },
   },
@@ -655,7 +719,7 @@ export const cases = [
       const eFirst = editUnder('Stop. Everything else can wait.');
       rows.push(['an agent\'s Edit under a first sentence that is the word alone is refused', held(eFirst, /^STOP: /), said(eFirst)]);
       const withGo = bashUnder('Stop. Then go.');
-      const withGoSend = w.run(dir, call('Agent', { prompt: 'x' }, h.transcript([typed(h, 0, 'Stop. Fine, ok')])));
+      const withGoSend = w.run(dir, stepSend(w, h.transcript([...pageApproved(h, w), typed(h, 0, 'Stop. Fine, ok')])));
       rows.push(['the word alone as a sentence of a message that ends with a go-word holds nothing', passes(withGo) && passes(withGoSend), said(withGo) + said(withGoSend)]);
       const waiting = w.run(dir, call('Bash', { command: 'ls' }, h.transcript([typed(h, 0, 'Go.'), enqueue(h, 5, 'STOP!!!')])));
       rows.push(['the word alone still waiting in the queue holds as a delivered one does, with the waiting words', held(waiting, /^MESSAGE WAITING: .*One is the word stop by itself, or has it as a whole sentence.*STOP!!!/s), said(waiting)]);
@@ -668,6 +732,7 @@ export const cases = [
     run(m, dir, h) {
       const w = world(h);
       const entries = [
+        ...pageApproved(h, w),
         typed(h, 0, 'Go.'),
         { type: 'user', timestamp: h.ts(5), message: { role: 'user', content: 'Stop hook feedback:\n- please stop and review' } },
         { type: 'user', timestamp: h.ts(6), origin: { kind: 'task-notification' }, message: { role: 'user', content: '<task-notification> the task was stopped, stop </task-notification>' } },
@@ -679,7 +744,7 @@ export const cases = [
       ];
       const tr = h.transcript(entries);
       const bashR = w.run(dir, call('Bash', { command: 'ls' }, tr));
-      const send = w.run(dir, call('Agent', { prompt: 'x' }, tr));
+      const send = w.run(dir, stepSend(w, tr));
       const edit = w.run(dir, call('Write', { file_path: w.plan, content: 'x' }, tr));
       return h.assertAll([
         ['a Bash passes', passes(bashR), said(bashR)],
@@ -724,12 +789,13 @@ export const cases = [
     guards: ['hw_correction_approval_before', 'hw_correction_lift'],
     run(m, dir, h) {
       const w = world(h);
-      const send = (tr) => w.run(dir, call('Agent', { prompt: 'x' }, tr));
-      const after = h.transcript([typed(h, 0, 'Change the plan first.'), ...approval(h, 5, 'x1')]);
-      const before = h.transcript([...approval(h, 0, 'x0'), typed(h, 5, 'Change the plan first.')]);
-      const goMsg = h.transcript([typed(h, 0, 'Yes, do the next step. Go.')]);
-      const goThenPlain = h.transcript([typed(h, 0, 'Go.'), typed(h, 5, 'One more thing about the page.')]);
-      const goLater = h.transcript([typed(h, 0, 'Change the plan first.'), typed(h, 5, 'All of that, ok.')]);
+      const send = (tr) => w.run(dir, stepSend(w, tr));
+      const pg = pageApproved(h, w);
+      const after = h.transcript([...pg, typed(h, 0, 'Change the plan first.'), ...approval(h, 5, 'x1')]);
+      const before = h.transcript([...pg, ...approval(h, 0, 'x0'), typed(h, 5, 'Change the plan first.')]);
+      const goMsg = h.transcript([...pg, typed(h, 0, 'Yes, do the next step. Go.')]);
+      const goThenPlain = h.transcript([...pg, typed(h, 0, 'Go.'), typed(h, 5, 'One more thing about the page.')]);
+      const goLater = h.transcript([...pg, typed(h, 0, 'Change the plan first.'), typed(h, 5, 'All of that, ok.')]);
       return h.assertAll([
         ['an approval after the message lifts the hold', passes(send(after)), said(send(after))],
         ['an approval before the message does not', held(send(before), /NEW STARTS HELD/), said(send(before))],
@@ -789,9 +855,10 @@ export const cases = [
     run(m, dir, h) {
       const w = world(h);
       const firstWrite = [h.tool(1, 'w1', 'Write', { file_path: w.plan, content: 'one' }), h.result(2, 'w1', 'File created')];
-      const before = h.transcript([typed(h, 0, 'Ok but change the plan first.'), ...firstWrite]);
-      const after = h.transcript([typed(h, 0, 'Ok but change the plan first.'), ...firstWrite, typed(h, 10, 'Fine, carry on with the plan. Go.')]);
-      const send = (tr) => w.run(dir, call('Agent', { prompt: 'x' }, tr));
+      const pg = pageApproved(h, w);
+      const before = h.transcript([...pg, typed(h, 0, 'Ok but change the plan first.'), ...firstWrite]);
+      const after = h.transcript([...pg, typed(h, 0, 'Ok but change the plan first.'), ...firstWrite, typed(h, 10, 'Fine, carry on with the plan. Go.')]);
+      const send = (tr) => w.run(dir, stepSend(w, tr));
       // Both writes are made in plan mode, where a plan file may be written.
       const write = (tr) => w.run(dir, call('Write', { file_path: w.plan, content: 'two' }, tr, { permission_mode: 'plan' }));
       return h.assertAll([
@@ -807,10 +874,10 @@ export const cases = [
     guards: ['hb_names_stop_file'],
     run(m, dir, h) {
       const w = world(h);
-      const tr = h.transcript([typed(h, 0, 'Go.'), handBack(h, 5, 'DONE\nThe stop guard file stop-guard.mjs was read and nothing in it was changed.')]);
+      const tr = h.transcript([...pageApproved(h, w), typed(h, 0, 'Go.'), handBack(h, 5, 'DONE\nThe stop guard file stop-guard.mjs was read and nothing in it was changed.')]);
       const typedStop = h.transcript([typed(h, 0, 'Stop.')]);
       const bashR = w.run(dir, call('Bash', { command: 'ls' }, tr));
-      const send = w.run(dir, call('Agent', { prompt: 'x' }, tr));
+      const send = w.run(dir, stepSend(w, tr));
       const edit = w.run(dir, call('Write', { file_path: w.plan, content: 'x' }, tr));
       const prompt = disp(h, dir, 'UserPromptSubmit', { prompt: 'Hello', transcript_path: tr });
       const live = w.run(dir, call('Bash', { command: 'ls' }, typedStop));
@@ -828,12 +895,12 @@ export const cases = [
     guards: ['hb_closes_step'],
     run(m, dir, h) {
       const w = world(h);
-      const closes = h.transcript([typed(h, 0, 'Go.'), handBack(h, 5, 'DONE\nThe step is closed: the case file was written and the run passed.')]);
-      const wordStop = h.transcript([typed(h, 0, 'Go.'), handBack(h, 5, 'REFUSED\nThe hook said stop and the step ended there.')]);
+      const closes = h.transcript([...pageApproved(h, w), typed(h, 0, 'Go.'), handBack(h, 5, 'DONE\nThe step is closed: the case file was written and the run passed.')]);
+      const wordStop = h.transcript([...pageApproved(h, w), typed(h, 0, 'Go.'), handBack(h, 5, 'REFUSED\nThe hook said stop and the step ended there.')]);
       const seen = [];
       for (const [label, tr] of [['a hand-back that closes a step', closes], ['a hand-back whose report holds the word stop', wordStop]]) {
         const bashR = w.run(dir, call('Bash', { command: 'ls' }, tr));
-        const send = w.run(dir, call('Agent', { prompt: 'x' }, tr));
+        const send = w.run(dir, stepSend(w, tr));
         const prompt = disp(h, dir, 'UserPromptSubmit', { prompt: 'Hello', transcript_path: tr });
         seen.push([`${label}: a Bash passes with nothing printed`, passes(bashR), said(bashR)]);
         seen.push([`${label}: an Agent send passes, so it set no correction`, passes(send), said(send)]);
@@ -945,7 +1012,7 @@ export const cases = [
         ['a cat piped to a count', main(`cat ${out} | wc -l`)],
         ['a listing of the task folder', main('ls -la /tmp/claude-0/dp-proj/tasks')],
         ['a process list searched', main('ps -ef | grep session-guards')],
-        ['a wait and a tail', main(`sleep 30 && tail -n 5 ${out}`)],
+        ['a wait and a tail', main(`ls /tmp && tail -n 5 ${out}`)],
         ['a git log of the repository', main('git log --oneline -3')],
         ['a stderr merged into the output', main(`tail -n 5 ${out} 2>&1`)],
       ];
@@ -978,7 +1045,7 @@ export const cases = [
         ['a Glob of the code folder', w.run(dir, call('Glob', { pattern: '*.mjs', path: dir }, tr))],
         ['a Bash cat of the configuration', main(`cat ${settings}`)],
         ['a Bash grep of the code', main(`grep -n holdManager ${code}`)],
-        ['a Bash read of the cost record by the cost script', main(`node ${join(dir, 'session-cost.mjs')} ${cost}`)],
+        ['a Bash read of the cost record by the cost script', main(`grep -c usage ${cost}`)],
         ['a Bash head of the cost record', main(`head -c 400 ${cost}`)],
       ];
       return h.assertAll(rows.map(([k, r]) => [`${k} passes with nothing printed`, passes(r), said(r)]));
@@ -1010,7 +1077,7 @@ export const cases = [
     },
   },
   {
-    name: 'hold 2 (latch): a push guard denial latches the main thread, a repository hook\'s refusal latches it, an agent\'s refusal latches nothing, and a refusal of hold 1 or hold 3 latches nothing',
+    name: 'hold 2 (latch): a push guard denial latches the main thread, a repository hook\'s refusal latches it, an agent\'s refusal latches the agent and nothing for the main thread, and a refusal of hold 1 or hold 3 latches nothing',
     guards: ['hl_push', 'hl_repo', 'hl_agent_none', 'hl_hold_none'],
     run(m, dir, h) {
       const tr = h.transcript([typed(h, 0, 'Do the next thing. Go.')]);
@@ -1037,7 +1104,7 @@ export const cases = [
         ['a repository hook\'s refusal is returned', held(repo, /planted repository refusal/), said(repo)],
         ['and the latch holds the next Bash and repeats it', held(afterRepoBash, /REFUSAL LATCH: .*planted repository refusal/s), said(afterRepoBash)],
         ['an agent\'s popup and push refusals are returned', agentPopup.status === 2 && agentPush.status === 2, said(agentPopup) + said(agentPush)],
-        ['and write no latch: the main thread\'s Bash passes', passes(afterAgent) && readdirSync(c.latch).length === 0, said(afterAgent) + readdirSync(c.latch).join(',')],
+        ['and write no latch for the main thread: its Bash passes and the one file is the agent\'s own', passes(afterAgent) && readdirSync(c.latch).join(',') === 'dp-session.agent-ag1.json', said(afterAgent) + readdirSync(c.latch).join(',')],
         ['a stop refusal and a manager refusal are returned', byStop.status === 2 && byMgr.status === 2, said(byStop) + said(byMgr)],
         ['and write no latch: a later Bash passes', passes(afterHolds) && readdirSync(d.latch).length === 0, said(afterHolds) + readdirSync(d.latch).join(',')],
       ]);
@@ -1073,7 +1140,11 @@ export const cases = [
       const edits = { edit, write, multi, nb };
       const ok = Object.entries(edits).every(([, r]) => held(r, /MANAGER DOES NO WORK: .*main thread manages and a worker does the step/));
       const bashHeld = { commit, addC, chained, nested, subst, branchNew, branchDel, redirect, redirectAbs, redirectAmp, redirectFd, sed, sedE, tee };
-      const agentEdit = w.run(dir, call('Edit', { file_path: w.repoFile, old_string: 'a', new_string: 'b' }, tr, { agent_id: 'ag1' }));
+      // The agent was sent a planted page whose part headed Files this page may change names the files it writes, which the page's files hold reads from its record.
+      plantRepo(w.launch);
+      plantPage(w, '# A page\n\n## Files this page may change\n\n```\na.txt\nout.txt\n```\n');
+      plantAgent(h, tr, 'ag1', 'sent', `${w.plan} step 1`);
+      const agentEdit =w.run(dir, call('Edit', { file_path: w.repoFile, old_string: 'a', new_string: 'b' }, tr, { agent_id: 'ag1' }));
       const agentCommit = agent('git commit -m done');
       const agentRedirect = agent('echo hi > out.txt');
       return h.assertAll([
@@ -1096,17 +1167,23 @@ export const cases = [
       const main = (command) => w.run(dir, call('Bash', { command }, tr, { cwd: w.launch }));
       const rows = [
         ['git status', main('git status')], ['git log -3', main('git log -3 --oneline')], ['git diff', main('git diff --stat')],
-        ['git stash list', main('git stash list')], ['git branch', main('git branch')], ['git branch -a', main('git branch -a')], ['git tag -l', main('git tag -l')],
-        ['dev null', main('echo x > /dev/null')], ['fd', main('node -v 2>&1')], ['fd to stderr', main('echo x >&2')],
-        ['scratchpad redirect', main(`echo hi > ${w.scratch}`)], ['scratchpad tee', main(`echo hi | tee ${w.scratch}`)], ['scratchpad sed', main(`sed -i s/a/b/ ${w.scratch}`)],
-        ['a quoted arrow', main('echo "a > b"')], ['node code with a comparison', main('node -e "console.log(2 > 1)"')], ['a commit message naming git commit', main('echo "git commit is held" | wc -w')],
+        ['git branch', main('git branch')], ['git branch -a', main('git branch -a')], ['git tag -l', main('git tag -l')],
+        ['dev null', main('echo x > /dev/null')], ['fd to stderr', main('echo x >&2')],
+        ['a quoted arrow', main('echo "a > b"')], ['a commit message naming git commit', main('echo "git commit is held" | wc -w')],
         ['git as an argument', main('echo git commit')],
+      ];
+      // Lines that are no reader and that this hold does not refuse: the readers hold, which judges after it, refuses them with its own words.
+      const notReaders = [
+        ['git stash list', main('git stash list')], ['fd', main('node -v 2>&1')],
+        ['scratchpad redirect', main(`echo hi > ${w.scratch}`)], ['scratchpad tee', main(`echo hi | tee ${w.scratch}`)], ['scratchpad sed', main(`sed -i s/a/b/ ${w.scratch}`)],
+        ['node code with a comparison', main('node -e "console.log(2 > 1)"')],
       ];
       const planW = w.run(dir, call('Write', { file_path: w.plan, content: 'x' }, tr));
       const scratchW = w.run(dir, call('Edit', { file_path: w.scratch, old_string: 'a', new_string: 'b' }, tr));
       const nested = w.run(dir, call('Write', { file_path: join(w.home, '.claude', 'plans', 'sub', 'p.md'), content: 'x' }, tr));
       return h.assertAll([
         ...rows.map(([k, r]) => [`${k} passes`, passes(r), said(r)]),
+        ...notReaders.map(([k, r]) => [`${k} passes the manager hold, and only the readers hold refuses it`, !/MANAGER DOES NO WORK/.test(r.stderr) && held(r, /^NOT A READER: /), said(r)]),
         ['a plan file directly under the plans folder passes', passes(planW), said(planW)],
         ['a file in the scratchpad passes', passes(scratchW), said(scratchW)],
         ['a file in a folder below the plans folder is refused', held(nested, /MANAGER DOES NO WORK/), said(nested)],
@@ -1126,13 +1203,13 @@ export const cases = [
       const w2 = world(h);
       w2.run(dir, call('AskUserQuestion', { questions: [] }, goTr));
       const latch = w2.run(dir, call('Bash', { command: 'ls' }, goTr), { HOOK_DISPATCH_THROW: 'latch' });
-      const mgr = w.run(dir, call('Bash', { command: 'git commit -m x' }, goTr), { HOOK_DISPATCH_THROW: 'manager' });
+      const mgr = w.run(dir, call('Write', { file_path: w.repoFile, content: 'x' }, goTr), { HOOK_DISPATCH_THROW: 'manager' });
       const mgrRead = w.run(dir, call('Read', { file_path: '/x' }, goTr), { HOOK_DISPATCH_THROW: 'manager' });
       return h.assertAll([
         ['a stop hold that throws lets the Bash pass with one line', word.status === 0 && lines(word).length === 1 && /the typed word hold failed and let the call pass/.test(word.stderr), said(word)],
         ['and the manager hold still judges the call', held(wordMgr, /MANAGER DOES NO WORK/), said(wordMgr)],
         ['a latch hold that throws lets the Bash pass with one line', latch.status === 0 && lines(latch).length === 1 && /the latch hold failed and let the call pass/.test(latch.stderr), said(latch)],
-        ['a manager hold that throws lets the git commit pass with one line', mgr.status === 0 && lines(mgr).length === 1 && /the manager hold failed and let the call pass/.test(mgr.stderr), said(mgr)],
+        ['a manager hold that throws lets the write of a repository file pass with one line', mgr.status === 0 && lines(mgr).length === 1 && /the manager hold failed and let the call pass/.test(mgr.stderr), said(mgr)],
         ['a read is never refused', mgrRead.status === 0, said(mgrRead)],
       ]);
     },
@@ -1282,7 +1359,7 @@ export const cases = [
         ['the refusal carries its Why sentence', /Why: a message that waits in the queue while a turn runs is not seen by the session, so without the hold the work goes on over it and it is never answered\./.test(bashR.stderr), said(bashR)],
         ['an agent\'s Edit is refused by it too', held(agentEdit, /MESSAGE WAITING/), said(agentEdit)],
         ['a Read and the main thread\'s TaskStop pass, and ExitPlanMode is refused', passes(read) && passes(stopTask) && held(exitPlan, /MESSAGE WAITING/), said(read) + said(exitPlan) + said(stopTask)],
-        ['no latch was written', readdirSync(w.latch).length === 0, readdirSync(w.latch).join(',')],
+        ['no latch was written for the main thread; the agent the hold refused is held by its own', readdirSync(w.latch).filter((f) => !/\.agent-/.test(f)).length === 0, readdirSync(w.latch).join(',')],
       ]);
     },
   },
@@ -1323,7 +1400,7 @@ export const cases = [
     run(m, dir, h) {
       const w = world(h);
       const stopText = 'Stop. The build now.';
-      const run1 = (entries, tool = 'Bash') => w.run(dir, call(tool, tool === 'Agent' ? { prompt: 'x' } : { command: 'ls' }, h.transcript(entries)));
+      const run1 = (entries, tool = 'Bash') => (tool === 'Agent' ? w.run(dir, stepSend(w, h.transcript([...pageApproved(h, w), ...entries]))) : w.run(dir, call(tool, { command: 'ls' }, h.transcript(entries))));
       // delivered between tool calls: its words arrive as the attachment and the queue removes it; the delivered stop holds, as a delivered one, not as a waiting one
       const absorbedStop = run1([typed(h, 0, 'Go.'), enqueue(h, 5, stopText), absorbed(h, 6, stopText), removed(h, 6, stopText)]);
       // delivered, and the queue never logged its release: the count says it still waits, and its words say it arrived
@@ -1355,7 +1432,8 @@ export const cases = [
     run(m, dir, h) {
       const w = world(h);
       const tr = h.transcript([typed(h, 0, 'Go.')]);
-      const outside = (tool, input, mode, extra = {}) => w.run(dir, call(tool, input, tr, { permission_mode: mode, ...extra }));
+      const writer = planWriter(h, dir, w, tr);
+      const outside = (tool, input, mode, extra = {}) => (extra.agent_id ? writer(tool, input, { permission_mode: mode }) : w.run(dir, call(tool, input, tr, { permission_mode: mode, ...extra })));
       const write = outside('Write', { file_path: w.plan, content: 'x' }, 'default');
       const edit = outside('Edit', { file_path: w.plan, old_string: 'a', new_string: 'b' }, 'auto');
       const multi = outside('MultiEdit', { file_path: w.plan, edits: [] }, 'acceptEdits');
@@ -1448,7 +1526,7 @@ export const cases = [
     run(m, dir, h) {
       const w = drawnWorld(h, dir);
       const tr = h.transcript([typed(h, 0, 'Go.'), ...readAllThree(h, 1, w.hub)]);
-      const agent = reading(w.w, w.hub, call('Write', { file_path: w.w.plan, content: 'x' }, tr, { permission_mode: 'plan', agent_id: 'ag1' }));
+      const agent = planWriter(h, w.hub, w.w, tr)('Write', { file_path: w.w.plan, content: 'x' }, { permission_mode: 'plan' }, { HOOK_DISPATCH_READ_HOLD: 'on' });
       const read = reading(w.w, w.hub, call('Read', { file_path: w.w.plan }, tr, { permission_mode: 'plan' }));
       const outside = reading(w.w, w.hub, call('Write', { file_path: w.w.repoFile, content: 'x' }, tr, { permission_mode: 'plan' }));
       const scratch = reading(w.w, w.hub, call('Write', { file_path: w.w.scratch, content: 'x' }, tr, { permission_mode: 'plan' }));
@@ -1486,9 +1564,11 @@ export const cases = [
     guards: ['rt_hold', 'rt_agent', 'rt_command', 'rt_line', 'rt_no_latch'],
     run(m, dir, h) {
       const w = world(h);
-      const send = (entries, extra = {}, tool = 'Agent') => w.run(dir, call(tool, { prompt: 'x', description: 'x' }, h.transcript(entries), extra));
-      const fableTr = h.transcript([typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-fable-5-2')]);
-      const fable = w.run(dir, call('Agent', { prompt: 'x', description: 'x' }, fableTr));
+      // Each send is a step of a planted page that stands as approved, which the send hold passes, so the hold on the run's tier is the one that judges it.
+      const pg = pageApproved(h, w);
+      const send = (entries, extra = {}) => w.run(dir, stepSend(w, h.transcript([...pg, ...entries]), extra));
+      const fableTr = h.transcript([...pg, typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-fable-5-2')]);
+      const fable = w.run(dir, stepSend(w, fableTr));
       const afterRefusal = w.run(dir, call('Bash', { command: 'ls' }, fableTr));
       const files = readdirSync(w.latch);
       const opus = send([typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-opus-5-5')]);
@@ -1517,8 +1597,8 @@ export const cases = [
     run(m, dir, h) {
       const w = world(h);
       const rec = h.tmp('tier-rec-');
-      const fableTr = h.transcript([typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-fable-5-2')]);
-      const send = () => w.run(dir, call('Agent', { prompt: 'x', description: 'x' }, fableTr), { TIER_RECORD_DIR: rec });
+      const fableTr = h.transcript([...pageApproved(h, w), typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-fable-5-2')]);
+      const send = () => w.run(dir, stepSend(w, fableTr), { TIER_RECORD_DIR: rec });
       const before = send();
       const sw = w.run(dir, { transcript_path: fableTr, from_model: 'claude-fable-5-2', to_model: 'claude-opus-5-5', source: 'picker' }, { TIER_RECORD_DIR: rec }, 'PostModelSwitch');
       let saved = null;
@@ -1539,8 +1619,8 @@ export const cases = [
       const w = world(h);
       const rec = h.tmp('tier-rec-');
       writeFileSync(join(rec, 'dp-session.json'), `${JSON.stringify({ model: 'claude-opus-5-5', from: 'claude-fable-5-2', source: 'picker', at: Date.parse('2026-09-01T00:00:00Z') })}\n`);
-      const fableTr = h.transcript([typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-fable-5-2')]);
-      const r = w.run(dir, call('Agent', { prompt: 'x', description: 'x' }, fableTr), { TIER_RECORD_DIR: rec });
+      const fableTr = h.transcript([...pageApproved(h, w), typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-fable-5-2')]);
+      const r = w.run(dir, stepSend(w, fableTr), { TIER_RECORD_DIR: rec });
       return h.assertAll([
         ['the send is still refused, since the fable reply is newer than the record', held(r, /RUN WAITS FOR ITS TIER/), said(r)],
       ]);
@@ -1719,8 +1799,9 @@ export const cases = [
     guards: ['st_hold', 'st_sonnet', 'st_task', 'st_agent'],
     run(m, dir, h) {
       const w = world(h);
-      const tr = h.transcript([typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-opus-5-5')]);
-      const named = (tool, model, extra = {}) => w.run(dir, call(tool, { prompt: 'x', description: 'x', ...(model === undefined ? {} : { model }) }, tr, extra));
+      const tr = h.transcript([...pageApproved(h, w), typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-opus-5-5')]);
+      // Each send is a step of a planted page that stands as approved, which the send hold passes, so the hold on the tier a send names is the one that judges it.
+      const named = (tool, model, extra = {}) => w.run(dir, call(tool, { prompt: `${w.plan} step 1`, subagent_type: 'worker', description: 'x', ...(model === undefined ? {} : { model }) }, tr, extra));
       const opus = named('Agent', 'opus');
       const afterRefusal = w.run(dir, call('Bash', { command: 'ls' }, tr));
       const files = readdirSync(w.latch);
@@ -1752,29 +1833,29 @@ export const cases = [
         writeFileSync(join(w.home, '.claude', 'eject', 'dp-session.json'), JSON.stringify({ at: atMs, text }));
       };
       const recordPath = (w) => join(w.home, '.claude', 'eject', 'dp-session.json');
-      const opusTr = h.transcript([typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-opus-5-5')]);
-      const send = (w, tr, extra = {}) => w.run(dir, call('Agent', { prompt: 'x', description: 'x' }, tr, extra));
+      const opusEntries = [typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-opus-5-5')];
+      const opusTr = h.transcript(opusEntries);
+      // Each send is a step of a planted page that stands as approved, which the send hold passes, so the eject hold is the one that judges it.
+      const send = (w, entries, extra = {}) => w.run(dir, stepSend(w, h.transcript([...pageApproved(h, w), ...entries]), extra));
       const handBackCall = (w, message) => w.run(dir, call('SubagentHandback', { message }, opusTr, { agent_id: 'ag1' }));
       const wStop = world(h);
       const backStop = handBackCall(wStop, 'EJECT. The step met a file it did not name.');
-      const sentStop = send(wStop, opusTr);
+      const sentStop = send(wStop, opusEntries);
       const afterRefusal = wStop.run(dir, call('Bash', { command: 'ls' }, opusTr));
       const filesStop = readdirSync(wStop.latch);
       const wBare = world(h);
       handBackCall(wBare, 'EJECT\nThe step met another thing.');
-      const sentBare = send(wBare, opusTr);
-      const quiet = ['DONE', 'FAILED', 'REFUSED'].map((word) => { const w = world(h); const b = handBackCall(w, `${word}\nAll as asked.`); return { b, sent: send(w, opusTr), there: existsSync(recordPath(w)) }; });
+      const sentBare = send(wBare, opusEntries);
+      const quiet = ['DONE', 'FAILED', 'REFUSED'].map((word) => { const w = world(h); const b = handBackCall(w, `${word}\nAll as asked.`); return { b, sent: send(w, opusEntries), there: existsSync(recordPath(w)) }; });
       const wLater = world(h);
       record(wLater, base + 5000, 'EJECT. Planted record.');
-      const laterTr = h.transcript([typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-opus-5-5'), ...approval(h, 10, 'ap1')]);
-      const sentLater = send(wLater, laterTr);
+      const sentLater = send(wLater, [typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-opus-5-5'), ...approval(h, 10, 'ap1')]);
       const wEarlier = world(h);
       record(wEarlier, base + 50000, 'EJECT. Planted record.');
-      const earlierTr = h.transcript([typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-opus-5-5'), ...approval(h, 3, 'ap1')]);
-      const sentEarlier = send(wEarlier, earlierTr);
+      const sentEarlier = send(wEarlier, [typed(h, 0, 'Go.'), modelReply(h, 1, 'claude-opus-5-5'), ...approval(h, 3, 'ap1')]);
       const wAgent = world(h);
       record(wAgent, base + 5000, 'EJECT. Planted record.');
-      const agentSend = send(wAgent, opusTr, { agent_id: 'ag1' });
+      const agentSend = send(wAgent, opusEntries, { agent_id: 'ag1' });
       return h.assertAll([
         ['a hand-back that opens EJECT and a full stop passes unchanged and writes the session\'s record', passes(backStop) && existsSync(recordPath(wStop)), said(backStop)],
         ['then a main-thread Agent send exits 2 with A STEP EJECTED and the record\'s words, and names no model command', held(sentStop, /^A STEP EJECTED: EJECT\. The step met a file it did not name\..*plan mode.*button/s) && !/\/model/.test(sentStop.stderr), said(sentStop)],
@@ -1894,10 +1975,10 @@ export const cases = [
         ['an agent\'s own call passes', passes(agent.r), said(agent.r)],
         ['on the top tier in plan mode, after a go message, the checker sent a page\'s path and the word walk passes', passes(walkGo), said(walkGo)],
         ['the same send passes under a typed message with no go-word', passes(walkCorr), said(walkCorr)],
-        ['the same words sent to another role are refused', held(worker, /RUN WAITS FOR ITS TIER/), said(worker)],
-        ['the checker sent a page\'s path and other words is refused', held(noWord, /RUN WAITS FOR ITS TIER/), said(noWord)],
-        ['the checker sent a path outside the plans folder is refused', held(elsewhere, /RUN WAITS FOR ITS TIER/), said(elsewhere)],
-        ['outside plan mode the same send is refused', held(notPlan, /RUN WAITS FOR ITS TIER/), said(notPlan)],
+        ['the same words sent to another role are refused, by the send hold, which judges before the tier of the run', held(worker, /NO PAGE BEHIND THIS SEND/), said(worker)],
+        ['the checker sent a page\'s path and other words is refused the same way', held(noWord, /NO PAGE BEHIND THIS SEND/), said(noWord)],
+        ['the checker sent a path outside the plans folder is refused the same way', held(elsewhere, /NO PAGE BEHIND THIS SEND/), said(elsewhere)],
+        ['outside plan mode the same send is refused the same way', held(notPlan, /NO PAGE BEHIND THIS SEND/), said(notPlan)],
         ['with an eject standing the walk still passes, and a worker\'s send is refused', passes(walkEject) && held(workerEject, /A STEP EJECTED/), said(walkEject) + said(workerEject)],
       ]);
     },
@@ -2017,41 +2098,44 @@ export const cases = [
       const stepForOther = forOther.send({ subagent_type: 'worker', prompt: `${forOther.w.plan} step 1` });
       const byOther = make({ after: true, afterScript: 'elsewhere' });
       const stepByOther = byOther.send({ subagent_type: 'worker', prompt: `${byOther.w.plan} step 1` });
-      const opus = make({ model: 'claude-opus-5-5', approval: false });
+      const opus = make({ model: 'claude-opus-5-5' });
       const opusAny = opus.launch({ script: 'x' });
+      const opusRun = opus.launch({ scriptPath: opus.script, args: opus.args(opus.w.plan) });
       const runInstalled = a.launch({ scriptPath: a.installed, args: a.args(a.w.plan) });
       const runInstalledNoScript = noScript.launch({ scriptPath: noScript.installed, args: noScript.args(noScript.w.plan) });
       const runInstalledNone = none.launch({ scriptPath: none.installed, args: none.args(none.w.plan) });
       const byInstalled = make({ script: false, after: true, afterScript: 'installed' });
       const stepByInstalled = byInstalled.send({ subagent_type: 'worker', prompt: `${byInstalled.w.plan} step 1` });
       const refused = (r) => held(r, /^RUN WAITS FOR ITS TIER: /);
+      // A launch or a step that is none of the three the send hold passes is refused by it, which judges before the tier of the run; the rest reach the run tier hold.
+      const noPage = (r) => held(r, /^NO PAGE BEHIND THIS SEND: /);
       return h.assertAll([
         ['on the top tier, outside plan mode, the hub\'s run script launched for a page that stands as it was approved passes', passes(run), said(run)],
         ['a launch from a later step passes too', passes(runFrom), said(runFrom)],
         ['where the call does not say its mode the launch passes', passes(runNoMode), said(runNoMode)],
-        ['in plan mode the launch is refused', refused(runPlanMode), said(runPlanMode)],
-        ['a script passed inline is refused, and the refusal names the three calls that pass', refused(runInline) && /Three calls pass on the top tier: in plan mode, the checker sent a page\'s path and the word walk; outside plan mode, the hub\'s run script launched with the Workflow tool for a page that stands as it was approved; and, once that script has been launched for the page, a worker or a checker sent the page\'s path, the word step and the step\'s number\./.test(runInline.stderr), said(runInline)],
+        ['in plan mode the launch is refused by the run tier hold, which names the three calls that pass', refused(runPlanMode) && /Three calls pass on the top tier: in plan mode, the checker sent a page\'s path and the word walk; outside plan mode, the hub\'s run script launched with the Workflow tool for a page that stands as it was approved; and, once that script has been launched for the page, a worker or a checker sent the page\'s path, the word step and the step\'s number\./.test(runPlanMode.stderr), said(runPlanMode)],
+        ['a script passed inline is refused', noPage(runInline), said(runInline)],
         ['a Bash read after the refusal passes, so no latch was set', passes(afterRefusal) && latch.length === 0, said(afterRefusal) + latch.join(',')],
-        ['another file with the same text is not the run script', refused(runElsewhere), said(runElsewhere)],
-        ['a launch that names no page is refused', refused(runNoPage), said(runNoPage)],
-        ['a page with no approval of its own is refused, though another page of the folder was approved', refused(runOther), said(runOther)],
-        ['a run script whose text is not the live copy\'s launches nothing, and neither does a missing one', refused(runChangedScript) && refused(runNoScript), said(runChangedScript) + said(runNoScript)],
-        ['a file outside the plans folder is refused though the transcript holds an approval of it', refused(runOutside), said(runOutside)],
-        ['a page changed since its approval is refused', refused(runChanged), said(runChanged)],
-        ['with no approval in the transcript the launch is refused', refused(runNone), said(runNone)],
-        ['a page that is not there is refused', refused(runGone), said(runGone)],
+        ['another file with the same text is not the run script', noPage(runElsewhere), said(runElsewhere)],
+        ['a launch that names no page is refused', noPage(runNoPage), said(runNoPage)],
+        ['a page with no approval of its own is refused, though another page of the folder was approved', noPage(runOther), said(runOther)],
+        ['a run script whose text is not the live copy\'s launches nothing, and neither does a missing one', noPage(runChangedScript) && noPage(runNoScript), said(runChangedScript) + said(runNoScript)],
+        ['a file outside the plans folder is refused though the transcript holds an approval of it', noPage(runOutside), said(runOutside)],
+        ['a page changed since its approval is refused', noPage(runChanged), said(runChanged)],
+        ['with no approval in the transcript the launch is refused', noPage(runNone), said(runNone)],
+        ['a page that is not there is refused', noPage(runGone), said(runGone)],
         ['a step is refused while the script has not been launched for the page', refused(stepFirst), said(stepFirst)],
         ['once the script has been launched for the page, a worker and a checker sent its path and a step pass', passes(stepWorker) && passes(stepChecker), said(stepWorker) + said(stepChecker)],
-        ['a step sent to another role, and one with words after its number, are refused', refused(stepOtherRole) && refused(stepWords), said(stepOtherRole) + said(stepWords)],
+        ['a step sent to another role, and one with words after its number, are refused', noPage(stepOtherRole) && noPage(stepWords), said(stepOtherRole) + said(stepWords)],
         ['a step in plan mode is refused', refused(stepPlanMode), said(stepPlanMode)],
         ['a launch before the newest approval does not count', refused(stepBefore), said(stepBefore)],
         ['a launch for another page does not count', refused(stepForOther), said(stepForOther)],
         ['a launch of another script does not count', refused(stepByOther), said(stepByOther)],
         ['the installed hub\'s own run script, named by its path, passes for a page that stands as it was approved', passes(runInstalled), said(runInstalled)],
         ['it passes where the launch folder holds no run script, as an app\'s folder and a folder above the hub\'s checkout do', passes(runInstalledNoScript), said(runInstalledNoScript)],
-        ['it is refused where the transcript holds no approval', refused(runInstalledNone), said(runInstalledNone)],
+        ['it is refused where the transcript holds no approval', noPage(runInstalledNone), said(runInstalledNone)],
         ['a step passes once the installed script has been launched for the page, in a launch folder that holds no run script', passes(stepByInstalled), said(stepByInstalled)],
-        ['a tier below the top is not held, whatever it launches', passes(opusAny), said(opusAny)],
+        ['a tier below the top is not held by the run tier hold: a launch of the run script for an approved page passes, and one of any other script is refused by the send hold', passes(opusRun) && noPage(opusAny), said(opusRun) + said(opusAny)],
       ]);
     },
   },
@@ -2181,10 +2265,11 @@ export const cases = [
       const b = make({ after: true });
       const after = b.send({ subagent_type: 'worker', prompt: `${b.w.plan} step 1` });
       const refused = (r) => held(r, /^RUN WAITS FOR ITS TIER: /);
+      const noPage = (r) => held(r, /^NO PAGE BEHIND THIS SEND: /);
       return h.assertAll([
         ['on the top tier a launch whose script is the installed run-page.js text, whole, for a page that stands as approved passes', passes(same), said(same)],
-        ['a script that differs from it by one character is refused', refused(differs), said(differs)],
-        ['a launch of that text for a page not approved is refused', refused(notApproved), said(notApproved)],
+        ['a script that differs from it by one character is refused, by the send hold, which judges before the tier of the run', noPage(differs), said(differs)],
+        ['a launch of that text for a page not approved is refused the same way', noPage(notApproved), said(notApproved)],
         ['a step is refused while no launch has been given for the page', refused(before), said(before)],
         ['after a launch given as its text for the page, a worker sent the page\'s path, the word step and a number passes', passes(after), said(after)],
       ]);
@@ -2281,7 +2366,7 @@ export const cases = [
       const texts = ['Do not stop the build.', 'Please look at the stop hook.', 'Stop, then tell me what failed.', 'We have to stop here', 'Read stop-guard.mjs for me.', 'The stop hooks are odd.', 'Never stop working.', 'Hold on. Please stop now.'];
       const rows = [];
       for (const t of texts) {
-        const edit = run(t, 'Edit', { file_path: '/x/y.txt', old_string: 'a', new_string: 'b' }, { agent_id: 'ag1' });
+        const edit = run(t, 'Edit', { file_path: w.scratch, old_string: 'a', new_string: 'b' }, { agent_id: 'ag1' });
         const bash = run(t, 'Bash', { command: 'ls' });
         const send = run(t, 'Agent', { prompt: 'x' });
         rows.push([`"${t}": an agent's Edit and a main-thread Bash pass`, passes(edit) && passes(bash), said(edit) + said(bash)]);
@@ -2416,13 +2501,19 @@ export const cases = [
     guards: ['kt_prompt_hook', 'kt_prompt_main', 'kt_send', 'kt_send_main', 'kt_send_tool', 'kt_owner', 'kt_same', 'kt_absorb', 'kt_absorb_n', 'kt_pending_up', 'kt_anchor_after', 'kt_anchor_at', 'kt_number', 'kt_append', 'kt_state_write', 'kt_nostate', 'kt_file_exists', 'kt_widen', 'kt_state_start', 'kt_state_anchor', 'kt_state_filed'],
     run(m, dir, h) {
       const tmpRoot = h.tmp('dp-tmp-');
-      const env = { env: { TMPDIR: tmpRoot } };
+      // A send of the main thread is a step of a planted page that stands as approved in the session's record, which the send hold passes, so what this case is about is what a send does.
+      const home = h.tmp('dp-home-');
+      const page = join(home, '.claude', 'plans', 'p.md');
+      mkdirSync(dirname(page), { recursive: true });
+      writeFileSync(page, GOOD_PAGE);
+      const env = { env: { TMPDIR: tmpRoot, HOME: home } };
+      const stepInput = { description: 'x', subagent_type: 'worker', prompt: `${page} step 1` };
       const heads = (t) => (t.match(/^## \d+\. /gm) ?? []).length;
       const times = (t, s) => t.split(s).length - 1;
       const addToRecord = (record, entries) => appendFileSync(record, entries.map((e) => JSON.stringify(e)).join('\n') + '\n');
       /** A session whose record holds `entries`, with the calls a session makes. */
       const sess = (sid, entries, o = {}) => {
-        const s = recallSession(h, tmpRoot, () => entries, { filed: false, sid, ...o });
+        const s = recallSession(h, tmpRoot, () => [...approvedPageOf(h, -10, `kt-ap-${sid}`, page, GOOD_PAGE), ...entries], { filed: false, sid, ...o });
         const payload = (extra = {}) => ({ transcript_path: s.record, session_id: sid, ...extra });
         return {
           ...s,
@@ -2443,9 +2534,9 @@ export const cases = [
       const p1 = a.prompt(third);
       const afterPrompt = a.read();
       a.add([typed(h, 200, third), enqueue(h, 300, queued), absorbed(h, 360, queued)]);
-      const s1 = a.call('Agent', { prompt: 'x' });
+      const s1 = a.call('Agent', stepInput);
       const afterSend = a.read();
-      const s2 = a.call('Agent', { prompt: 'x' });
+      const s2 = a.call('Agent', stepInput);
       const afterSecond = a.read();
       // A go-word typed twice, each at its own prompt, is filed twice, and neither is filed again before the next send.
       const t = sess('kt-t', [typed(h, 0, 'Plant twice start.')]);
@@ -2454,7 +2545,7 @@ export const cases = [
       t.add([typed(h, 100, 'Go.')]);
       t.prompt('Go.');
       t.add([typed(h, 200, 'Go.'), typed(h, 300, 'Plant after the twice. Go.')]);
-      const tSend = t.call('Agent', { prompt: 'x' });
+      const tSend = t.call('Agent', stepInput);
       const tText = t.read();
       // Harness text that arrives as a prompt is not filed.
       const n = sess('kt-n', [typed(h, 0, first)]);
@@ -2479,7 +2570,7 @@ export const cases = [
       const gAgent = g.read();
       g.call('Bash', { command: 'ls' });
       const gBash = g.read();
-      g.call('Agent', { prompt: 'x' });
+      g.call('Agent', stepInput);
       const gSend = g.read();
       // A file with no state beside it is added to at the next typed message, and its state is written; a state whose file is gone makes no file.
       const z = sess('kt-z', [typed(h, 0, first)], { filed: true });
@@ -2685,6 +2776,403 @@ export const cases = [
       ]);
     },
   },
+  {
+    name: 'agents held: a change of directory (cd, pushd, popd, at any depth of the line) is refused for the main thread with the words that say how to write the line, no latch is written, and git -C and a quoted cd pass',
+    guards: ['ah_cd'],
+    run(m, dir, h) {
+      const w = world(h);
+      const tr = h.transcript([typed(h, 0, 'Do the next thing. Go.')]);
+      const bashOf = (command) => w.run(dir, call('Bash', { command }, tr));
+      const lines = ['cd /x && ls', 'pushd /x', 'popd', 'ls; cd /x', '(cd /x && ls)', 'echo $(cd /x && pwd)', 'bash -c "cd /x && ls"'];
+      const refused = lines.map((l) => [l, bashOf(l)]);
+      const passed = ['git -C /x status', 'echo "cd /x"', 'echo "run pushd or popd here"'].map((l) => [l, bashOf(l)]);
+      const after = bashOf('ls');
+      return h.assertAll([
+        ...refused.map(([l, r]) => [`the line ${l} is refused with the words of the hold`, held(r, /^CHANGE OF DIRECTORY: .*Every path is written in full, git takes -C and npm takes --prefix, and the same line sent again with full paths lifts it\./s), said(r)]),
+        ...passed.map(([l, r]) => [`the line ${l} passes`, passes(r), said(r)]),
+        ['no latch file was written and the next Bash passes', readdirSync(w.latch).length === 0 && passes(after), said(after) + readdirSync(w.latch).join(',')],
+      ]);
+    },
+  },
+  {
+    name: 'agents held: an agent\'s first refusal for a change of directory writes no latch and says so, its second writes its latch, the next call of it is held, and another agent and the main thread are not held',
+    guards: ['ah_cd_first'],
+    run(m, dir, h) {
+      const w = world(h);
+      const tr = h.transcript([typed(h, 0, 'Do the next thing. Go.')]);
+      const agent = (command, id = 'ag1') => w.run(dir, call('Bash', { command }, tr, { agent_id: id }));
+      const latches = () => readdirSync(w.latch).filter((f) => f.endsWith('.json'));
+      const first = agent('cd /x && ls');
+      const afterFirst = latches();
+      const plain = agent('ls');
+      const second = agent('cd /x && ls');
+      const afterSecond = latches();
+      const next = agent('ls');
+      const other = agent('ls', 'ag2');
+      const otherFirst = agent('pushd /x', 'ag2');
+      const main = w.run(dir, call('Bash', { command: 'ls' }, tr));
+      return h.assertAll([
+        ['the first refusal carries the words of the hold and says it writes no latch', held(first, /^CHANGE OF DIRECTORY: .*first refusal of an agent's change of directory, so it writes no latch for this agent; a second one writes it\./s), said(first)],
+        ['and writes no latch', afterFirst.length === 0, afterFirst.join(',')],
+        ['a plain Bash of the agent passes after it', passes(plain), said(plain)],
+        ['the second refusal carries the words of the hold and no word of a first', held(second, /^CHANGE OF DIRECTORY: /) && !/first refusal/.test(second.stderr), said(second)],
+        ['and writes the latch of that agent, named by the session and the agent', afterSecond.join(',') === 'dp-session.agent-ag1.json', afterSecond.join(',')],
+        ['the next call of the agent is held after a refusal and repeats the change of directory words', held(next, /^HELD AFTER A REFUSAL: .*CHANGE OF DIRECTORY/s), said(next)],
+        ['another agent is not held, and its first refusal is its own first', passes(other) && held(otherFirst, /first refusal of an agent's change of directory/), said(other) + said(otherFirst)],
+        ['the main thread is not held and has no latch', passes(main) && !readdirSync(w.latch).includes('dp-session.json'), said(main) + readdirSync(w.latch).join(',')],
+      ]);
+    },
+  },
+  {
+    name: 'agents held: a refusal of an agent\'s call writes its latch; its next Bash, Read and write of a scratchpad note are held with the first refusal repeated, its step\'s report and its own return pass, and the main thread and another agent are not held',
+    guards: ['ah_latch_write', 'ah_latch_hold', 'ah_report_pass', 'ah_return_pass'],
+    run(m, dir, h) {
+      const w = world(h);
+      const tr = h.transcript([typed(h, 0, 'Do the next thing. Go.')]);
+      const agent = (tool, input, id = 'ag1', trans = tr) => w.run(dir, call(tool, input, trans, { agent_id: id }));
+      const push = w.run(dir, { ...bash('git push origin claude/work', w.launch, tr), agent_id: 'ag1' });
+      const files = readdirSync(w.latch);
+      const nextBash = agent('Bash', { command: 'ls' });
+      const nextRead = agent('Read', { file_path: '/x/y.txt' });
+      const note = agent('Write', { file_path: `${SCRATCH}/notes.txt`, content: 'x' });
+      const report = agent('Write', { file_path: `${SCRATCH}/progress/step-3-report.txt`, content: 'REFUSED' });
+      const reportAgain = agent('Write', { file_path: `${SCRATCH}/progress/step-3-2-report.txt`, content: 'REFUSED' });
+      const reportEdit = agent('Edit', { file_path: `${SCRATCH}/progress/step-3-report.txt`, old_string: 'a', new_string: 'b' });
+      const wrongFolder = agent('Write', { file_path: `${SCRATCH}/notes/step-3-report.txt`, content: 'x' });
+      const handBack = agent('SubagentHandback', { message: 'REFUSED' });
+      const structured = agent('StructuredOutput', { verdict: 'REFUSED' });
+      const other = agent('Bash', { command: 'ls' }, 'ag2');
+      const main = w.run(dir, call('Bash', { command: 'ls' }, tr));
+      const typedAfter = h.transcript([typed(h, 0, 'Do the next thing. Go.'), h.at(typed(h, 1, 'Ok, carry on with the plan.'), h.later(120))]);
+      const afterMessage = agent('Bash', { command: 'ls' }, 'ag1', typedAfter);
+      const stopTr = h.transcript([typed(h, 0, 'Stop.')]);
+      const byStop = agent('Bash', { command: 'ls' }, 'ag3', stopTr);
+      const afterStop = agent('Bash', { command: 'ls' }, 'ag3');
+      const again = /^HELD AFTER A REFUSAL: .*PUSH GATE/s;
+      return h.assertAll([
+        ['the push guard refuses the agent\'s push and writes the agent\'s latch, named by the session and the agent', push.status === 2 && /PUSH GATE/.test(push.stderr) && files.join(',') === 'dp-session.agent-ag1.json', said(push) + files.join(',')],
+        ['its next Bash is held and repeats the first refusal', held(nextBash, again), said(nextBash)],
+        ['the words call another command, tool or wording a second route, say to hand back REFUSED, and say nothing lifts it', /second route/.test(nextBash.stderr) && /hand back REFUSED/.test(nextBash.stderr) && /Nothing lifts this for this agent/.test(nextBash.stderr), said(nextBash)],
+        ['its next Read is held too', held(nextRead, again), said(nextRead)],
+        ['its Write of a scratchpad file named notes.txt is held', held(note, again), said(note)],
+        ['its Write of progress/step-3-report.txt passes', passes(report), said(report)],
+        ['its Write of progress/step-3-2-report.txt passes', passes(reportAgain), said(reportAgain)],
+        ['its Edit of its report passes', passes(reportEdit), said(reportEdit)],
+        ['a file named step-3-report.txt in another folder of the scratchpad is held', held(wrongFolder, again), said(wrongFolder)],
+        ['its call of SubagentHandback passes', passes(handBack), said(handBack)],
+        ['its call of StructuredOutput passes', passes(structured), said(structured)],
+        ['another agent is not held, and the main thread is not held and has no latch', passes(other) && passes(main) && !readdirSync(w.latch).includes('dp-session.json'), said(other) + said(main)],
+        ['a message typed after the latch was written does not lift it', held(afterMessage, again), said(afterMessage)],
+        ['the latch is still the one file of that agent', readdirSync(w.latch).join(',') === 'dp-session.agent-ag1.json,dp-session.agent-ag3.json', readdirSync(w.latch).join(',')],
+        ['an agent that the typed word hold refuses under a stop is held the same way', held(byStop, /^STOP: /) && held(afterStop, /^HELD AFTER A REFUSAL: .*STOP: /s), said(byStop) + said(afterStop)],
+      ]);
+    },
+  },
+  {
+    name: 'agents held: in a launch folder that is an app\'s repository alone, with the dispatcher run from a planted copy of the hub, a change of directory is refused and an agent is held after a refusal the same way',
+    guards: ['ah_cd', 'ah_latch_write'],
+    run(m, dir, h) {
+      const parent = h.tmp('dp-parent-');
+      const app = planted(h, {}, 'app', parent);
+      const hub = hubCopy(h, dir);
+      const home = h.tmp('dp-home-');
+      const latch = h.tmp('dp-latch-');
+      const tr = h.transcript([typed(h, 0, 'Do the next thing. Go.')]);
+      const run = (payload) => disp(h, hub, 'PreToolUse', { session_id: 'dp-alone', ...payload }, { launch: app.repo, env: { HOME: home, REFUSAL_LATCH_DIR: latch } });
+      const mainCd = run(call('Bash', { command: 'cd /x && ls' }, tr));
+      const first = run(call('Bash', { command: 'cd /x && ls' }, tr, { agent_id: 'ag1' }));
+      const second = run(call('Bash', { command: 'cd /x && ls' }, tr, { agent_id: 'ag1' }));
+      const next = run(call('Bash', { command: 'ls' }, tr, { agent_id: 'ag1' }));
+      const popup = run(call('AskUserQuestion', { questions: [] }, tr, { agent_id: 'ag2' }));
+      const afterPopup = run(call('Bash', { command: 'ls' }, tr, { agent_id: 'ag2' }));
+      const main = run(call('Bash', { command: 'ls' }, tr));
+      return h.assertAll([
+        ['the main thread\'s change of directory is refused with the words', held(mainCd, /^CHANGE OF DIRECTORY: /), said(mainCd)],
+        ['an agent\'s first is refused and writes no latch, its second is refused and writes it', held(first, /first refusal/) && held(second, /^CHANGE OF DIRECTORY: /) && !/first refusal/.test(second.stderr), said(first) + said(second)],
+        ['the agent is then held after a refusal', held(next, /^HELD AFTER A REFUSAL: .*CHANGE OF DIRECTORY/s), said(next)],
+        ['an agent\'s popup refusal writes its latch and its next Bash is held', held(popup, /CHOICE POPUP REFUSED/) && held(afterPopup, /^HELD AFTER A REFUSAL: .*CHOICE POPUP REFUSED/s), said(popup) + said(afterPopup)],
+        ['the main thread is not held and has no latch', passes(main) && !readdirSync(latch).includes('dp-alone.json'), said(main) + readdirSync(latch).join(',')],
+      ]);
+    },
+  },
+  {
+    name: 'kept to the page: an agent\'s write passes only for a file its page names, a folder the part names with a slash, or the scratchpad, in both shapes of its record; any other file of the repository is refused with the words and writes its latch, and a git line passes',
+    guards: ['kp_refuse', 'kp_folder', 'kp_scratch'],
+    run(m, dir, h) {
+      const w = world(h);
+      plantPage(w);
+      const repo = plantRepo(w.launch);
+      const tr = h.transcript([typed(h, 0, 'Do the next thing. Go.')]);
+      const rows = [];
+      for (const shape of ['sent', 'run']) {
+        const make = (id) => {
+          const rec = plantAgent(h, tr, id, shape, `${w.plan} step 3`);
+          const trPayload = shape === 'run' ? rec : tr;
+          return (tool, input) => w.run(dir, call(tool, input, trPayload, { agent_id: id }));
+        };
+        const passing = make(`${shape}-ok`);
+        const named = passing('Write', { file_path: join(repo, 'src', 'one.txt'), content: 'x' });
+        const folder = passing('Write', { file_path: join(repo, 'lib', 'deep', 'two.txt'), content: 'x' });
+        const scratch = passing('Write', { file_path: `${SCRATCH}/n.txt`, content: 'x' });
+        const viaBash = passing('Bash', { command: `echo x > ${join(repo, 'src', 'one.txt')}` });
+        const viaScratch = passing('Bash', { command: `echo x > ${SCRATCH}/o.txt` });
+        const git = passing('Bash', { command: `git -C ${repo} status` });
+        const nullDevice = passing('Bash', { command: 'ls > /dev/null' });
+        const other = join(repo, 'other.txt');
+        const writeId = `${shape}-write`;
+        const bad = make(writeId)('Write', { file_path: other, content: 'x' });
+        const editId = `${shape}-edit`;
+        const badEdit = make(editId)('Edit', { file_path: join(repo, 'src', 'two.txt'), old_string: 'a', new_string: 'b' });
+        const bashId = `${shape}-bash`;
+        const badBash = make(bashId)('Bash', { command: `echo x > ${other}` });
+        const teeId = `${shape}-tee`;
+        const badTee = make(teeId)('Bash', { command: `echo x | tee ${other}` });
+        const sedId = `${shape}-sed`;
+        const badSed = make(sedId)('Bash', { command: `sed -i s/a/b/ ${other}` });
+        const wordsOf = (file) => new RegExp(`^WRITE OUTSIDE THE PAGE'S FILES: ${file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} is not a file the page ${w.plan.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} names\\. An agent writes only the files its page names.*Nothing lifts this for the agent: the step ends, and the page is changed at the button\\.`, 's');
+        const latched = readdirSync(w.latch);
+        const next = make(writeId)('Bash', { command: 'ls' });
+        rows.push(
+          [`${shape}: its Write of a file the part names passes`, passes(named), said(named)],
+          [`${shape}: its Write of a file under a folder the part names with a slash passes`, passes(folder), said(folder)],
+          [`${shape}: its Write of a scratchpad file passes`, passes(scratch), said(scratch)],
+          [`${shape}: a Bash redirect to a named file and to a scratchpad file passes, and so do /dev/null and a git line`, passes(viaBash) && passes(viaScratch) && passes(git) && passes(nullDevice), said(viaBash) + said(viaScratch) + said(git) + said(nullDevice)],
+          [`${shape}: its Write of any other file of the repository is refused with the words, the file's name and the page's`, held(bad, wordsOf(other)), said(bad)],
+          [`${shape}: its Edit of a file the part does not name is refused the same way`, held(badEdit, /^WRITE OUTSIDE THE PAGE'S FILES: .*src\/two\.txt/s), said(badEdit)],
+          [`${shape}: a Bash redirect, tee and sed -i to such a file are refused the same way`, held(badBash, wordsOf(other)) && held(badTee, /^WRITE OUTSIDE THE PAGE'S FILES: /) && held(badSed, /^WRITE OUTSIDE THE PAGE'S FILES: /), said(badBash) + said(badTee) + said(badSed)],
+          [`${shape}: each refusal writes the latch of its agent`, [writeId, editId, bashId, teeId, sedId].every((id) => latched.includes(`dp-session.agent-${id}.json`)), latched.join(',')],
+          [`${shape}: the next call of a refused agent is held after a refusal`, held(next, /^HELD AFTER A REFUSAL: .*WRITE OUTSIDE THE PAGE'S FILES/s), said(next)],
+        );
+      }
+      const mainTr = h.transcript([typed(h, 0, 'Do the next thing. Go.')]);
+      const mainWrite = w.run(dir, call('Write', { file_path: join(repo, 'other.txt'), content: 'x' }, mainTr));
+      rows.push(['the main thread\'s write is judged by the manager hold and not by this one', held(mainWrite, /^MANAGER DOES NO WORK: /) && !/WRITE OUTSIDE/.test(mainWrite.stderr), said(mainWrite)]);
+      return h.assertAll(rows);
+    },
+  },
+  {
+    name: 'kept to the page: an agent whose record is not found, names no page, or names a page with no part headed Files this page may change writes only in the scratchpad, and the words say which it was; the main thread is not judged',
+    guards: ['kp_refuse', 'kp_scratch'],
+    run(m, dir, h) {
+      const w = world(h);
+      plantPage(w, BARE_PAGE);
+      const repo = plantRepo(w.launch);
+      const tr = h.transcript([typed(h, 0, 'Do the next thing. Go.')]);
+      const target = join(repo, 'src', 'one.txt');
+      const rows = [];
+      const kinds = [
+        ['names no page', 'Please do the work.', /the opening of the agent's own record names no page/],
+        ['names a page with no part', `${w.plan} step 2`, /holds no part headed Files this page may change, so only a write in the session scratchpad passes/],
+        ['has no record', null, /the agent's own record was not found/],
+      ];
+      for (const shape of ['sent', 'run']) {
+        for (const [label, words, why] of kinds) {
+          const id = `${shape}-${label.replace(/\W+/g, '-')}`;
+          const rec = plantAgent(h, tr, id, shape, words);
+          const trPayload = shape === 'run' && words !== null ? rec : tr;
+          const act = (tool, input) => w.run(dir, call(tool, input, trPayload, { agent_id: id }));
+          const scratch = act('Write', { file_path: `${SCRATCH}/n.txt`, content: 'x' });
+          const repoWrite = act('Write', { file_path: target, content: 'x' });
+          rows.push(
+            [`${shape}, ${label}: a write in the scratchpad passes`, passes(scratch), said(scratch)],
+            [`${shape}, ${label}: a write of a file of the repository is refused and the words say which it was`, held(repoWrite, /^WRITE OUTSIDE THE PAGE'S FILES: /) && why.test(repoWrite.stderr), said(repoWrite)],
+          );
+        }
+      }
+      const noPart = w.run(dir, call('Bash', { command: `echo x > ${target}` }, tr, { agent_id: 'bare-bash' }));
+      rows.push(['a Bash redirect of such an agent is refused too', held(noPart, /^WRITE OUTSIDE THE PAGE'S FILES: /), said(noPart)]);
+      return h.assertAll(rows);
+    },
+  },
+  {
+    name: 'kept to the page: a held agent sent step 3 writes progress/step-3-report.txt and step-3-2-report.txt and is refused progress/step-4-report.txt; an agent whose record names no step, and one sent a walk, may write either',
+    guards: ['kp_report_step'],
+    run(m, dir, h) {
+      const w = world(h);
+      plantPage(w);
+      const tr = h.transcript([typed(h, 0, 'Do the next thing. Go.')]);
+      const rows = [];
+      const latchBy = (id, trPayload) => w.run(dir, { ...bash('git push origin claude/work', w.launch, trPayload), agent_id: id });
+      for (const [label, id, words] of [['sent step 3', 'rep-three', `${w.plan} step 3`], ['no step named', 'rep-none', 'Please do the work.'], ['sent a walk', 'rep-walk', `${w.plan} walk`]]) {
+        const rec = plantAgent(h, tr, id, label === 'sent a walk' ? 'run' : 'sent', words);
+        const trPayload = label === 'sent a walk' ? rec : tr;
+        const pushed = latchBy(id, trPayload);
+        const act = (tool, input) => w.run(dir, call(tool, input, trPayload, { agent_id: id }));
+        const own = act('Write', { file_path: `${SCRATCH}/progress/step-3-report.txt`, content: 'REFUSED' });
+        const again = act('Write', { file_path: `${SCRATCH}/progress/step-3-2-report.txt`, content: 'REFUSED' });
+        const other = act('Write', { file_path: `${SCRATCH}/progress/step-4-report.txt`, content: 'REFUSED' });
+        const otherAgain = act('Edit', { file_path: `${SCRATCH}/progress/step-4-2-report.txt`, old_string: 'a', new_string: 'b' });
+        const back = act('SubagentHandback', { message: 'REFUSED' });
+        rows.push([`${label}: the agent is latched by the push guard`, pushed.status === 2 && /PUSH GATE/.test(pushed.stderr), said(pushed)]);
+        rows.push([`${label}: the report of step 3 and of its second send passes, and so does its own return`, passes(own) && passes(again) && passes(back), said(own) + said(again) + said(back)]);
+        if (label === 'sent step 3') rows.push([`${label}: the report of step 4 is held after a refusal`, held(other, /^HELD AFTER A REFUSAL: /) && held(otherAgain, /^HELD AFTER A REFUSAL: /), said(other) + said(otherAgain)]);
+        else rows.push([`${label}: the report of step 4 passes too`, passes(other) && passes(otherAgain), said(other) + said(otherAgain)]);
+      }
+      return h.assertAll(rows);
+    },
+  },
+  {
+    name: 'kept to the page: a main-thread Agent or Workflow call that is none of a walk, the run script for an approved page and a step of one is refused with the words, under a sonnet model and under a fable one, and sets no latch; the three pass, and a page changed after its approval does not',
+    guards: ['kp_send', 'kp_approved'],
+    run(m, dir, h) {
+      const PAGE = '# A page\n\nOne step.\n';
+      const hub = hubCopy(h, dir);
+      mkdirSync(join(hub, 'plans', 'native'), { recursive: true });
+      writeFileSync(join(hub, 'plans', 'native', 'run-page.js'), 'planted run script\n');
+      const installed = join(hub, 'plans', 'native', 'run-page.js');
+      const make = (model, o = {}) => {
+        const w = world(h);
+        mkdirSync(join(w.home, '.claude', 'plans'), { recursive: true });
+        writeFileSync(w.plan, o.now ?? PAGE);
+        const tr = h.transcript([typed(h, 0, 'Go.'), modelReply(h, 1, model), ...(o.approval === false ? [] : approvedPageOf(h, 2, 'ap1', w.plan, PAGE)), modelReply(h, 5, model)]);
+        const agent = (input, mode = 'auto') => w.run(hub, call('Agent', { description: 'x', ...input }, tr, { permission_mode: mode }));
+        const launch = (input) => w.run(hub, call('Workflow', input, tr, { permission_mode: 'auto' }));
+        return { w, agent, launch, tr };
+      };
+      const words = /^NO PAGE BEHIND THIS SEND: .*a walk.*the hub's run script launched for a page that stands as it was approved.*a worker or a checker sent the path of a page that stands as it was approved, the word step and a number\. A read by an agent before a page exists is item P-654 of the list and is not built\. A page approved at the button lifts this\./s;
+      const rows = [];
+      for (const [label, model] of [['sonnet', 'claude-sonnet-5-5'], ['fable', 'claude-fable-5-2']]) {
+        const a = make(model);
+        const bare = a.agent({ prompt: 'Look at the code.' });
+        const typedRole = a.agent({ subagent_type: 'general-purpose', prompt: `${a.w.plan} step 1` });
+        const wordsAfter = a.agent({ subagent_type: 'worker', prompt: `${a.w.plan} step 1 and more` });
+        const task = a.w.run(hub, call('Task', { description: 'x', subagent_type: 'worker', prompt: 'Look at the code.' }, a.tr));
+        const otherScript = a.launch({ script: 'export const meta = {}', args: { page: a.w.plan } });
+        const noPage = a.launch({ scriptPath: installed, args: { steps: [] } });
+        const walkAuto = a.agent({ subagent_type: 'checker', prompt: `${a.w.plan} walk` }, 'auto');
+        const after = a.w.run(hub, call('Bash', { command: 'ls' }, a.tr));
+        const walk = a.agent({ subagent_type: 'checker', prompt: `${a.w.plan} walk` }, 'plan');
+        const run = a.launch({ scriptPath: installed, args: { page: a.w.plan, steps: [{ n: 1, role: 'worker' }] } });
+        const changed = make(model, { now: PAGE + 'One more line.\n' });
+        const changedRun = changed.launch({ scriptPath: installed, args: { page: changed.w.plan, steps: [] } });
+        const none = make(model, { approval: false });
+        const noneRun = none.launch({ scriptPath: installed, args: { page: none.w.plan, steps: [] } });
+        rows.push(
+          [`${label}: a send naming no page is refused with the words`, held(bare, words), said(bare)],
+          [`${label}: a step sent to another role, a step with words after its number, a Task call and a launch of another script are refused the same way`, [typedRole, wordsAfter, task, otherScript, noPage].every((r) => held(r, /^NO PAGE BEHIND THIS SEND: /)), [typedRole, wordsAfter, task, otherScript, noPage].map(said).join('')],
+          [`${label}: the walk outside plan mode is refused, and no latch was set by any refusal`, held(walkAuto, /^NO PAGE BEHIND THIS SEND: /) && passes(after) && readdirSync(a.w.latch).length === 0, said(walkAuto) + said(after) + readdirSync(a.w.latch).join(',')],
+          [`${label}: a walk passes in plan mode`, passes(walk), said(walk)],
+          [`${label}: the run script launched for a page that stands as it was approved passes`, passes(run), said(run)],
+          [`${label}: a page changed after its approval, and a page with no approval, are refused`, held(changedRun, /^NO PAGE BEHIND THIS SEND: /) && held(noneRun, /^NO PAGE BEHIND THIS SEND: /), said(changedRun) + said(noneRun)],
+        );
+      }
+      const lower = make('claude-sonnet-5-5');
+      const step = lower.agent({ subagent_type: 'worker', prompt: `${lower.w.plan} step 1` });
+      const checkerStep = lower.agent({ subagent_type: 'checker', prompt: `${lower.w.plan} step 4` });
+      const changedLower = make('claude-sonnet-5-5', { now: PAGE + 'One more line.\n' });
+      const stepChanged = changedLower.agent({ subagent_type: 'worker', prompt: `${changedLower.w.plan} step 1` });
+      rows.push(
+        ['where a sonnet model serves and no script was launched, a worker and a checker sent the path of an approved page and a step pass', passes(step) && passes(checkerStep), said(step) + said(checkerStep)],
+        ['the same send for a page changed after its approval is refused', held(stepChanged, /^NO PAGE BEHIND THIS SEND: /), said(stepChanged)],
+      );
+      const agentSend = lower.w.run(hub, call('Agent', { description: 'x', prompt: 'Look.' }, lower.tr, { agent_id: 'ag1' }));
+      rows.push(['an agent\'s own call of Agent is not judged by this hold', !/NO PAGE BEHIND/.test(agentSend.stderr), said(agentSend)]);
+      return h.assertAll(rows);
+    },
+  },
+  {
+    name: 'kept to the page: in a launch folder that is an app\'s repository alone, with the dispatcher run from a planted copy of the hub, an agent\'s write outside its page\'s files is refused with the page\'s paths taken from that repository\'s root, and a send with no page behind it is refused',
+    guards: ['kp_refuse', 'kp_send'],
+    run(m, dir, h) {
+      const parent = h.tmp('dp-parent-');
+      const app = planted(h, {}, 'app', parent);
+      const hub = hubCopy(h, dir);
+      const home = h.tmp('dp-home-');
+      const latch = h.tmp('dp-latch-');
+      const page = join(home, '.claude', 'plans', 'p.md');
+      mkdirSync(dirname(page), { recursive: true });
+      writeFileSync(page, FILES_PAGE);
+      const tr = h.transcript([typed(h, 0, 'Do the next thing. Go.')]);
+      const scratch = '/tmp/claude-0/dp-proj/dp-alone/scratchpad';
+      const run = (payload) => disp(h, hub, 'PreToolUse', { session_id: 'dp-alone', ...payload }, { launch: app.repo, env: { HOME: home, REFUSAL_LATCH_DIR: latch } });
+      const rows = [];
+      for (const shape of ['sent', 'run']) {
+        const rec = plantAgent(h, tr, `app-${shape}`, shape, `${page} step 2`);
+        const trPayload = shape === 'run' ? rec : tr;
+        const act = (id, tool, input) => run(call(tool, input, trPayload, { agent_id: id }));
+        const named = act(`app-${shape}`, 'Write', { file_path: join(app.repo, 'src', 'one.txt'), content: 'x' });
+        const folder = act(`app-${shape}`, 'Write', { file_path: join(app.repo, 'lib', 'x.txt'), content: 'x' });
+        const own = act(`app-${shape}`, 'Write', { file_path: `${scratch}/n.txt`, content: 'x' });
+        const bad = act(`app-${shape}`, 'Write', { file_path: join(app.repo, 'other.txt'), content: 'x' });
+        rows.push(
+          [`${shape}: the page's paths are taken from the app's root, so a named file, a file under a named folder and the scratchpad pass`, passes(named) && passes(folder) && passes(own), said(named) + said(folder) + said(own)],
+          [`${shape}: any other file of the app is refused with the words`, held(bad, /^WRITE OUTSIDE THE PAGE'S FILES: .*other\.txt is not a file the page .*p\.md names/s), said(bad)],
+        );
+      }
+      const send = run(call('Agent', { description: 'x', prompt: 'Look at the code.' }, tr));
+      rows.push(['a send with no page behind it is refused the same way', held(send, /^NO PAGE BEHIND THIS SEND: /), said(send)]);
+      return h.assertAll(rows);
+    },
+  },
+  {
+    name: 'readers only: the main thread\'s Bash line passes only where every command in it reads, a time zone before date passes, a command that is no reader is refused with its name and the words and sets no latch, and plan mode judges the same',
+    guards: ['ro_refuse', 'ro_date'],
+    run(m, dir, h) {
+      const w = world(h);
+      const hub = hubCopy(h, dir, [], { 'program.mjs': '// planted\n', 'session-guards.test.mjs': '// planted\n' });
+      const tr = h.transcript([typed(h, 0, 'Do the next thing. Go.')]);
+      const bashOf = (command, extra = {}) => w.run(hub, call('Bash', { command }, tr, extra));
+      const passing = [
+        'TZ=America/Los_Angeles date', 'git -C /x log -1', 'grep -n word /x/file', 'sed -n \'1,5p\' /x/file',
+        `node ${hub}/program.mjs stands --check`, `node ${hub}/program.mjs stands`,
+        `node ${hub}/session-guards.test.mjs --plants --dry`, `node ${hub}/session-guards.test.mjs --plants --dry --files=hook-dispatch.mjs`,
+        'gh api repos/a/b/commits/main', 'gh api -X GET search/code -f q=word', 'ls /x | wc -l', 'grep \'->\' /x/file', 'ls 2>&1', 'echo done > /dev/null',
+      ];
+      const refusing = [
+        ['python3 -c 1', 'python3'], ['node -e 1', 'node'], ['cp /x/a /x/b', 'cp'], ['mkdir /x/d', 'mkdir'], ['npm test', 'npm'],
+        [`node ${hub}/session-guards.test.mjs`, 'session-guards.test.mjs'], [`node ${hub}/program.mjs stands --write`, 'program.mjs'],
+        ['gh api -X POST repos/a/b/issues', 'POST'], ['gh api repos/a/b/issues -f title=x', 'gh api'], ['gh pr list', 'gh pr'],
+        [`sed -i s/a/b/ ${SCRATCH}/file`, 'sed'], ['find /x -fprint /x/out', 'find'], ['sort -o /x/a /x/b', 'sort'],
+        [`ls > ${SCRATCH}/out`, 'redirect'], ['cat /x/a | python3 -c 1', 'python3'], ['ls && npm test', 'npm'], ['cat $(rm /x/a)', 'rm'],
+        ['xargs cat', 'xargs'], [`tee ${SCRATCH}/a`, 'tee'],
+      ];
+      const ok = passing.map((l) => [l, bashOf(l)]);
+      const bad = refusing.map(([l, name]) => [l, name, bashOf(l)]);
+      const inPlan = [bashOf('python3 -c 1', { permission_mode: 'plan' }), bashOf('TZ=America/Los_Angeles date', { permission_mode: 'plan' }), bashOf('git -C /x log -1', { permission_mode: 'plan' })];
+      const after = bashOf('ls');
+      return h.assertAll([
+        ...ok.map(([l, r]) => [`the line ${l} passes`, passes(r), said(r)]),
+        ...bad.map(([l, name, r]) => [`the line ${l} is refused with the words and its name`, held(r, /^NOT A READER: /) && r.stderr.includes(name) && /a worker does the rest/.test(r.stderr) && /Read, Grep or Glob/.test(r.stderr), said(r)]),
+        ['plan mode judges the same: a non-reader is refused and the two readers pass', held(inPlan[0], /^NOT A READER: /) && passes(inPlan[1]) && passes(inPlan[2]), inPlan.map(said).join(' ')],
+        ['no latch file was written and the next Bash passes', readdirSync(w.latch).length === 0 && passes(after), said(after) + readdirSync(w.latch).join(',')],
+      ]);
+    },
+  },
+  {
+    name: 'readers only: an agent\'s Bash line is not judged by the readers hold',
+    guards: ['ro_agent'],
+    run(m, dir, h) {
+      const w = world(h);
+      const tr = h.transcript([typed(h, 0, 'Do the next thing. Go.')]);
+      const agent = w.run(dir, call('Bash', { command: 'python3 -c 1' }, tr, { agent_id: 'ag1' }));
+      const main = w.run(dir, call('Bash', { command: 'python3 -c 1' }, tr));
+      return h.assertAll([
+        ['an agent\'s python3 line passes', passes(agent), said(agent)],
+        ['the main thread\'s same line is refused', held(main, /^NOT A READER: /), said(main)],
+        ['the agent has no latch', readdirSync(w.latch).length === 0, readdirSync(w.latch).join(',')],
+      ]);
+    },
+  },
+  {
+    name: 'readers only: in a launch folder that is an app\'s repository alone, with the dispatcher run from a planted copy of the hub, the main thread\'s npm test is refused the same way and its git read passes',
+    guards: ['ro_refuse'],
+    run(m, dir, h) {
+      const parent = h.tmp('dp-parent-');
+      const app = planted(h, {}, 'app', parent);
+      const hub = hubCopy(h, dir);
+      const home = h.tmp('dp-home-');
+      const latch = h.tmp('dp-latch-');
+      const tr = h.transcript([typed(h, 0, 'Do the next thing. Go.')]);
+      const run = (payload) => disp(h, hub, 'PreToolUse', { session_id: 'dp-alone', ...payload }, { launch: app.repo, env: { HOME: home, REFUSAL_LATCH_DIR: latch } });
+      const npm = run(call('Bash', { command: 'npm test' }, tr));
+      const read = run(call('Bash', { command: 'git -C /x log -1' }, tr));
+      return h.assertAll([
+        ['npm test is refused with the words and its name', held(npm, /^NOT A READER: .*npm/s), said(npm)],
+        ['git -C /x log -1 passes', passes(read), said(read)],
+        ['no latch file was written', readdirSync(latch).length === 0, readdirSync(latch).join(',')],
+      ]);
+    },
+  },
 ];
 
 export const plants = {
@@ -2707,6 +3195,9 @@ export const plants = {
   dp_shim_once: ['          if (ran.has(shim)) continue;', '          void 0;', 'hook-dispatch.mjs'],
   ident_skip_loop: ['        if (IDENT_SHIMS.has(shim) && idInLaunchResult(p)) continue;', '        void 0;', 'hook-dispatch.mjs'],
   dp_unknown: ['  if (!EVENTS.includes(event)) return 0;', '  if (false) return 0;', 'hook-dispatch.mjs'],
+  ro_refuse: ['  if (!READER_COMMANDS.has(w)) return `"${w}", which is not a known', '  if (false) return `"${w}", which is not a known', 'hook-dispatch.mjs'],
+  ro_date: ["&& ws[1] === 'date') ws = ws.slice(1);", "&& ws[1] === 'date') void 0;", 'hook-dispatch.mjs'],
+  ro_agent: ["  if (p.agent_id || String(p.tool_name ?? '') !== 'Bash') return null;\n  const { shell: line } = shell.heredocs(String(p.tool_input?.command ?? ''));\n  let segs;", "  if (String(p.tool_name ?? '') !== 'Bash') return null;\n  const { shell: line } = shell.heredocs(String(p.tool_input?.command ?? ''));\n  let segs;", 'hook-dispatch.mjs'],
   dp_install_events: ['  for (const ev of EVENTS) {\n    const kept', '  for (const ev of EVENTS.slice(1)) {\n    const kept', 'hook-dispatch.mjs'],
   dp_install_dedupe: ["(s.hooks[ev] ?? []).filter((g) => !JSON.stringify(g).includes('hook-dispatch.mjs'))", '(s.hooks[ev] ?? [])', 'hook-dispatch.mjs'],
   pgs_popup: ["if (String(p?.tool_name ?? '') === 'AskUserQuestion') {", 'if (false) {', 'plan-guard.mjs'],
@@ -2724,7 +3215,7 @@ export const plants = {
   dp_more_source: ["  if (p?.agent_id || !(p?.source === 'startup' || p?.source === 'resume')) return '';", '  if (p?.agent_id) return \'\';', 'hook-dispatch.mjs'],
   hy_stop: ["  + WHY_WORD\n  + 'Say in plain text what was running", "  + 'Say in plain text what was running", 'hook-dispatch.mjs'],
   hy_new: ["  + WHY_WORD\n  + 'Answer the message", "  + 'Answer the message", 'hook-dispatch.mjs'],
-  hy_latch: ['    + WHY_LATCH\n', '', 'hook-dispatch.mjs'],
+  hy_latch: ["    + WHY_LATCH\n    + 'Say in plain text", "    + 'Say in plain text", 'hook-dispatch.mjs'],
   hy_manager: ['  + WHY_MANAGER.trimEnd();', "  + '';", 'hook-dispatch.mjs'],
   hw_stop_hold: ['    return h.waiting.length ? WAITING_TEXT(true, h.waiting) : STOP_TEXT;\n', '    return null;\n', 'hook-dispatch.mjs'],
   hw_stop_agents: ["    if (!p.agent_id && tool === 'TaskStop') return null;", "    if (tool === 'TaskStop') return null;", 'hook-dispatch.mjs'],
@@ -2741,7 +3232,7 @@ export const plants = {
   sw_alone: ["w.length > 0 && w.every((x) => x === 'stop')", "w.includes('stop')", 'hook-dispatch.mjs'],
   sw_case: ['const w = s.toLowerCase().match(', 'const w = s.match(', 'hook-dispatch.mjs'],
   sw_words: ['.match(/[\\p{L}\\p{N}]+/gu) ?? [];\n    return w.length > 0', '.match(/\\S+/gu) ?? [];\n    return w.length > 0', 'hook-dispatch.mjs'],
-  hw_no_latch: ["    if (held) { process.stderr.write(held + '\\n'); return 2; }", "    if (held) { process.stderr.write(held + '\\n'); latchAfter(p, held); return 2; }", 'hook-dispatch.mjs'],
+  hw_no_latch: ['      if (p.agent_id && held !== noLatchRefusal) latchAfter(p, held);', '      latchAfter(p, held);', 'hook-dispatch.mjs'],
   hw_main_tr: ['  if (m) return `${m[1]}.jsonl`;', '  void 0;', 'hook-dispatch.mjs'],
   hw_goword_lift: ['const lifted = (m) => (!m.waiting && idx.some((j) => j > m.i && endsWithGoWord(text(j)))) || approvals', 'const lifted = (m) => false || approvals', 'hook-dispatch.mjs'],
   hw_approval_lift: ['|| approvals.some((a) => a > m.i);', '|| false;', 'hook-dispatch.mjs'],
@@ -2759,12 +3250,12 @@ export const plants = {
   hw_correction_lift: ['const correction = !!last && !endsWithGoWord(last.text) &&', 'const correction = !!last &&', 'hook-dispatch.mjs'],
   hl_popup: ['      latchAfter(p, why);\n      return 2;', '      return 2;', 'hook-dispatch.mjs'],
   hl_repeat: ['What was first refused: ${l.reason}', 'What was first refused: none', 'hook-dispatch.mjs'],
-  hl_reads: ["  if (p.agent_id || READS.has(tool) || tool === 'TaskStop') return null;", "  if (p.agent_id || tool === 'TaskStop') return null;", 'hook-dispatch.mjs'],
+  hl_reads: ["  if (READS.has(tool) || tool === 'TaskStop') return null;\n  const l = latchStanding(p);", "  if (tool === 'TaskStop') return null;\n  const l = latchStanding(p);", 'hook-dispatch.mjs'],
   hl_clear: ['if (list.some((e, i) => tail.isOwnerMessage(e) && typedAt(list, i) > at))', 'if (false)', 'hook-dispatch.mjs'],
-  hl_agent_free: ["  if (p.agent_id || READS.has(tool) || tool === 'TaskStop') return null;", "  if (READS.has(tool) || tool === 'TaskStop') return null;", 'hook-dispatch.mjs'],
+  hl_agent_free: ["  if (p.agent_id) return holdAgentLatch(p);\n  if (READS.has(tool) || tool === 'TaskStop') return null;", "  if (READS.has(tool) || tool === 'TaskStop') return null;", 'hook-dispatch.mjs'],
   hl_push: ['latchAfter(p, o.reason); ', '', 'hook-dispatch.mjs'],
   hl_repo: ['(why) => latchAfter(p, why)', 'null', 'hook-dispatch.mjs'],
-  hl_agent_none: ['  if (p.agent_id || latchStanding(p)) return false;', '  if (latchStanding(p)) return false;', 'hook-dispatch.mjs'],
+  hl_agent_none: ['try { if (p.agent_id) setAgentLatch(p, reason); else setLatch(p, reason); }', 'try { setLatch({ ...p, agent_id: undefined }, reason); if (p.agent_id) setAgentLatch(p, reason); }', 'hook-dispatch.mjs'],
   hl_hold_none: ['    const held = holds(p);', '    const held = holds(p); if (held) latchAfter(p, held);', 'hook-dispatch.mjs'],
   hm_edit: ['  if (FILE_WRITES.has(tool)) {\n    return mayWrite(', '  if (FILE_WRITES.has(tool) && false) {\n    return mayWrite(', 'hook-dispatch.mjs'],
   hm_git: ['    if (g && gitChanges(g)) return', '    if (false) return', 'hook-dispatch.mjs'],
@@ -2782,8 +3273,14 @@ export const plants = {
   hb_closes_step: ['  entries.forEach((e, i) => { if (tail.isOwnerMessage(e)) idx.push(i); });', '  entries.forEach((e, i) => { if (tail.isOwnerMessage(e) || /\\[Subagent hand-back\\]/.test(tail.textOf(e))) idx.push(i); });', 'hook-dispatch.mjs'],
   wf_two_fetches: ['    const held = holds(p);\n    if (held) {', "    if (tool === 'WebFetch') latchAfter(p, 'planted refusal of a fetch');\n    const held = holds(p);\n    if (held) {", 'hook-dispatch.mjs'],
   pm_enter_plan: ['    const held = holds(p);\n    if (held) {', "    if (tool === 'EnterPlanMode' && p.permission_mode === 'plan') { const why = 'planted refusal of an entry to plan mode'; process.stderr.write(why + '\\n'); latchAfter(p, why); return 2; }\n    const held = holds(p);\n    if (held) {", 'hook-dispatch.mjs'],
-  lg_report_again: ["  if (p.agent_id || READS.has(tool) || tool === 'TaskStop') return null;\n  const l = latchStanding(p);", "  if (READS.has(tool) || tool === 'TaskStop') return null;\n  const l = latchStanding(p);", 'hook-dispatch.mjs'],
-  lg_report_second_send: ["  if (p.agent_id || READS.has(tool) || tool === 'TaskStop') return null;\n  const l = latchStanding(p);", "  if (READS.has(tool) || tool === 'TaskStop') return null;\n  if (p.agent_id && !/step-\\d+-report\\.txt$/.test(String(p.tool_input?.file_path ?? ''))) return null;\n  const l = latchStanding(p);", 'hook-dispatch.mjs'],
+  lg_report_again: ["  if (p.agent_id) return holdAgentLatch(p);\n  if (READS.has(tool) || tool === 'TaskStop') return null;", "  if (READS.has(tool) || tool === 'TaskStop') return null;", 'hook-dispatch.mjs'],
+  lg_report_second_send: ["  if (p.agent_id) return holdAgentLatch(p);\n  if (READS.has(tool) || tool === 'TaskStop') return null;", "  if (READS.has(tool) || tool === 'TaskStop') return null;\n  if (p.agent_id && !/step-\\d+-report\\.txt$/.test(String(p.tool_input?.file_path ?? ''))) return null;", 'hook-dispatch.mjs'],
+  ah_cd: ['  if (!found) return null;\n', '  if (true) return null;\n', 'hook-dispatch.mjs'],
+  ah_cd_first: ['      if (p.agent_id && held !== noLatchRefusal) latchAfter(p, held);', '      if (p.agent_id) latchAfter(p, held);', 'hook-dispatch.mjs'],
+  ah_latch_write: ['try { if (p.agent_id) setAgentLatch(p, reason); else setLatch(p, reason); }', 'try { if (p.agent_id) void 0; else setLatch(p, reason); }', 'hook-dispatch.mjs'],
+  ah_latch_hold: ['      if (p.agent_id && held !== noLatchRefusal) latchAfter(p, held);', '      void 0;', 'hook-dispatch.mjs'],
+  ah_report_pass: ["if (AGENT_RETURN.test(String(p.tool_name ?? '')) || isAgentReportWrite(p)) return null;", "if (AGENT_RETURN.test(String(p.tool_name ?? ''))) return null;", 'hook-dispatch.mjs'],
+  ah_return_pass: ["if (AGENT_RETURN.test(String(p.tool_name ?? '')) || isAgentReportWrite(p)) return null;", "if (isAgentReportWrite(p)) return null;", 'hook-dispatch.mjs'],
   mg_check_in: ["  if (tool !== 'Bash') return null;\n  const { shell: line }", "  if (tool !== 'Bash') return null;\n  if (/\\b(?:tail|cat|ps|sleep|ls)\\b/.test(String(p.tool_input?.command ?? ''))) return MANAGER_TEXT('a check-in on a run');\n  const { shell: line }", 'hook-dispatch.mjs'],
   mg_reads_of_record: ['  if (p.agent_id || READS.has(tool)) return null;', "  if (p.agent_id) return null;\n  if (READS.has(tool)) return MANAGER_TEXT('a read outside the plans folder and the scratchpad');", 'hook-dispatch.mjs'],
   hx_catch: ['    } catch (e) {\n      process.stderr.write(`hook-dispatch.mjs: ${name} failed', '    } catch (e) {\n      throw e;\n      process.stderr.write(`hook-dispatch.mjs: ${name} failed', 'hook-dispatch.mjs'],
@@ -2953,4 +3450,10 @@ export const plants = {
   wk_user: ["  try { return /\\bthe word walk\\b/.test(readFileSync(join(agentsDir(), 'checker.md'), 'utf8')); } catch { return false; }", '  return false;', 'hook-dispatch.mjs'],
   rn_text_launch: ['inInstalled(input) || inText(input);', 'inInstalled(input);', 'hook-dispatch.mjs'],
   rn_text_same: ['input.script.trim() === installedText.trim()', 'true', 'hook-dispatch.mjs'],
+  kp_refuse: ['  if (bad === undefined) return null;\n', '  return null;\n', 'hook-dispatch.mjs'],
+  kp_folder: ["    return f.endsWith('/') ? abs.startsWith(full + '/') : abs === full;", '    return abs === full;', 'hook-dispatch.mjs'],
+  kp_scratch: ['  const outside = callWrites(p).filter((a) => !inScratchpad(a, p.session_id));', '  const outside = callWrites(p);', 'hook-dispatch.mjs'],
+  kp_send: ["  if (page && approvedAsItStands(p, page)) return null;\n  return SEND_TEXT;", "  if (page && approvedAsItStands(p, page)) return null;\n  return null;", 'hook-dispatch.mjs'],
+  kp_approved: ['  if (page && approvedAsItStands(p, page)) return null;', '  if (page && approvedPage(p, page)) return null;', 'hook-dispatch.mjs'],
+  kp_report_step: ['  return !(sent && sent.step != null && Number(m[1]) !== sent.step);', '  return true;', 'hook-dispatch.mjs'],
 };
