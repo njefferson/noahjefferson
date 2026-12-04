@@ -3608,6 +3608,108 @@ export const cases = [
       ]);
     },
   },
+  {
+    name: 'connector reads: the Drive connector\'s download of a file passes for an id of the index and for a listed id, for the main thread and for an agent, and is refused with the words for an id that was not handed over',
+    guards: ['cn_named_drive_pass', 'cn_named_drive_refuse'],
+    run(m, dir, h) {
+      const w = world(h);
+      mkdirSync(join(w.launch, 'tools'), { recursive: true });
+      writeFileSync(join(w.launch, 'tools', 'owner-images.json'), JSON.stringify({ folders: [{ id: 'folder-handed-over-planted' }], files: [{ id: 'file-handed-over-planted' }] }));
+      const tr = h.transcript([typed(h, 0, 'Go.'),
+        h.tool(1, 'dl-1', 'mcp__Google_Drive__search_files', { query: 'parentId = \'folder-handed-over-planted\'' }),
+        h.result(2, 'dl-1', '{"files":[{"id":"listed-file-planted-one","title":"a"}]}')]);
+      let n = 0;
+      const download = (id, extra = {}) => w.run(dir, call('mcp__Google_Drive__download_file_content', { fileId: id }, tr, extra));
+      const agentDownload = (id) => download(id, { agent_id: `cn-dl-${n++}` });
+      const unknownWords = (r) => held(r, /^Drive file file-never-seen-planted is neither in the index of handed-over files nor returned/) && !/CONNECTOR WRITE/.test(r.stderr);
+      const mainIndexed = download('file-handed-over-planted');
+      const mainListed = download('listed-file-planted-one');
+      const mainStranger = download('file-never-seen-planted');
+      const agentIndexed = agentDownload('file-handed-over-planted');
+      const agentListed = agentDownload('listed-file-planted-one');
+      const agentStranger = agentDownload('file-never-seen-planted');
+      return h.assertAll([
+        ['the main thread\'s download of an id of the index passes, and so does one of a listed id', passes(mainIndexed) && passes(mainListed), said(mainIndexed) + said(mainListed)],
+        ['the main thread\'s download of an id that was not handed over is refused with the words for that id and not with a connector\'s write', unknownWords(mainStranger), said(mainStranger)],
+        ['an agent\'s download of an id of the index passes, and so does one of a listed id', passes(agentIndexed) && passes(agentListed), said(agentIndexed) + said(agentListed)],
+        ['an agent\'s download of an id that was not handed over is refused with the same words', unknownWords(agentStranger), said(agentStranger)],
+      ]);
+    },
+  },
+  {
+    name: 'connector reads: the mail connector\'s download of an attachment, the calendar connector\'s suggestion of a time and the documents connector\'s guide, query and export are judged as reads of those connectors',
+    guards: ['cn_named_other'],
+    run(m, dir, h) {
+      const w = world(h);
+      const under = (text) => h.transcript([typed(h, 0, text)]);
+      let n = 0;
+      const mainRead = (tool, text) => w.run(dir, call(tool, {}, under(text)));
+      const agentRead = (tool, text) => w.run(dir, call(tool, {}, under(text), { agent_id: `cn-nr-${n++}` }));
+      const readRefusal = (r) => held(r, /^CONNECTOR READ: /);
+      const rows = [];
+      const mail = 'mcp__Gmail__download_gmail_attachment';
+      rows.push(['the mail download is refused for the main thread under Go with the read words', readRefusal(mainRead(mail, 'Go.')), said(mainRead(mail, 'Go.'))],
+        ['the mail download passes for the main thread under a message that holds the word mail', passes(mainRead(mail, 'Look in my mail for the file. Go.')), said(mainRead(mail, 'Look in my mail for the file. Go.'))],
+        ['the mail download is refused for an agent under Go and under the word mail, with the read words', readRefusal(agentRead(mail, 'Go.')) && readRefusal(agentRead(mail, 'Look in my mail for the file. Go.')), said(agentRead(mail, 'Go.'))]);
+      const cal = 'mcp__Google_Calendar__suggest_time';
+      rows.push(['the calendar suggestion is refused for the main thread under Go with the read words', readRefusal(mainRead(cal, 'Go.')), said(mainRead(cal, 'Go.'))],
+        ['the calendar suggestion passes for the main thread under a message that holds the word calendar', passes(mainRead(cal, 'What is free on the calendar tomorrow? Go.')), said(mainRead(cal, 'What is free on the calendar tomorrow? Go.'))]);
+      for (const tool of ['mcp__Claude_Docs__guide', 'mcp__Claude_Docs__query', 'mcp__Claude_Docs__export']) {
+        const no = mainRead(tool, 'Go.');
+        const yes = mainRead(tool, 'Open the docs. Go.');
+        rows.push([`${tool} is refused for the main thread under Go with the read words, and passes under a message that holds the word docs`, readRefusal(no) && passes(yes), said(no) + said(yes)]);
+      }
+      return h.assertAll(rows);
+    },
+  },
+  {
+    name: 'connector reads: a request for access, a copy, a draft, a batch and a name on a server that is not its own are refused as a connector\'s write, for the main thread and for an agent, under every message',
+    guards: ['cn_named_server'],
+    run(m, dir, h) {
+      const w = world(h);
+      const tools = ['mcp__Google_Drive__request_access', 'mcp__Google_Drive__copy_file', 'mcp__Gmail__create_draft', 'mcp__Claude_Docs__batch',
+        'mcp__planted_service__download_file_content', 'mcp__Gmail__suggest_time', 'mcp__Google_Drive__export'];
+      const rows = [];
+      let n = 0;
+      for (const text of ['Go.', 'Look in my mail, the calendar and the docs. Go.']) {
+        const tr = h.transcript([typed(h, 0, text)]);
+        for (const tool of tools) {
+          const main = w.run(dir, call(tool, {}, tr));
+          const agent = w.run(dir, call(tool, {}, tr, { agent_id: `cn-ns-${n++}` }));
+          rows.push([`${tool} under "${text}" is refused for the main thread as a write`, held(main, /^CONNECTOR WRITE: /) && main.stderr.includes(tool), said(main)],
+            [`${tool} under "${text}" is refused for an agent as a write`, held(agent, /^CONNECTOR WRITE: /) && agent.stderr.includes(tool), said(agent)]);
+        }
+      }
+      return h.assertAll(rows);
+    },
+  },
+  {
+    name: 'connector reads: in a launch folder that is an app\'s repository alone, with the dispatcher run from a planted copy of the hub and the index planted in that repository, a Drive download passes for an id of the index and is refused for another, for the main thread and for an agent',
+    guards: ['cn_named_drive_pass', 'cn_named_drive_refuse'],
+    run(m, dir, h) {
+      const parent = h.tmp('dp-parent-');
+      const app = planted(h, {}, 'app', parent);
+      mkdirSync(join(app.repo, 'tools'), { recursive: true });
+      writeFileSync(join(app.repo, 'tools', 'owner-images.json'), JSON.stringify({ folders: [], files: [{ id: 'file-handed-over-planted' }] }));
+      const hub = hubCopy(h, dir);
+      const home = h.tmp('dp-home-');
+      const latch = h.tmp('dp-latch-');
+      const tr = h.transcript([typed(h, 0, 'Do the next thing. Go.')]);
+      const run = (payload) => disp(h, hub, 'PreToolUse', { session_id: 'dp-alone-dl', ...payload }, { launch: app.repo, env: { HOME: home, REFUSAL_LATCH_DIR: latch } });
+      const tool = 'mcp__Google_Drive__download_file_content';
+      const mainKnown = run(call(tool, { fileId: 'file-handed-over-planted' }, tr));
+      const agentKnown = run(call(tool, { fileId: 'file-handed-over-planted' }, tr, { agent_id: 'cn-dl-app-1' }));
+      const mainOther = run(call(tool, { fileId: 'file-never-seen-planted' }, tr));
+      const agentOther = run(call(tool, { fileId: 'file-never-seen-planted' }, tr, { agent_id: 'cn-dl-app-2' }));
+      const words = (r) => held(r, /^Drive file file-never-seen-planted is neither in the index of handed-over files nor returned/) && !/CONNECTOR WRITE/.test(r.stderr);
+      return h.assertAll([
+        ['the main thread\'s download of an id of the app\'s index passes', passes(mainKnown), said(mainKnown)],
+        ['an agent\'s download of an id of the app\'s index passes', passes(agentKnown), said(agentKnown)],
+        ['the main thread\'s download of another id is refused with the words for an id that was not handed over', words(mainOther), said(mainOther)],
+        ['an agent\'s download of another id is refused with the same words', words(agentOther), said(agentOther)],
+      ]);
+    },
+  },
 ];
 
 export const plants = {
@@ -3902,7 +4004,7 @@ export const plants = {
   bf_tool: ['r.text && !r.tool && r.at > wrote && r.at < goAt', 'r.text && r.at > wrote && r.at < goAt', 'hook-dispatch.mjs'],
   nw_refuse: ["  if (tool === 'Bash' && String(p?.tool_input?.command ?? '').trim() === pull) return 0;\n  return 2;\n}", "  if (tool === 'Bash' && String(p?.tool_input?.command ?? '').trim() === pull) return 0;\n  return 0;\n}", 'hook-dispatch.mjs'],
   cn_listed: ["['connector', 'the connector hold', holdConnector], ", '', 'hook-dispatch.mjs'],
-  cn_write: ['  if (!connectorReads(name)) return CONNECTOR_WRITE_TEXT(p.tool_name);\n', '  void 0;\n', 'hook-dispatch.mjs'],
+  cn_write: ['  if (!connectorReads(parts.server, name)) return CONNECTOR_WRITE_TEXT(p.tool_name);\n', '  void 0;\n', 'hook-dispatch.mjs'],
   cn_own: ['  if (OWN_SERVERS.test(parts.server)) return null;\n', '  void 0;\n', 'hook-dispatch.mjs'],
   cn_agent_read: ['  if (p.agent_id) return CONNECTOR_READ_TEXT(p.tool_name, null);\n', '  void 0;\n', 'hook-dispatch.mjs'],
   cn_named: ['  if (words.some((w) => namedIn(w, lastTyped(p)))) return null;\n', '  void 0;\n', 'hook-dispatch.mjs'],
@@ -3914,4 +4016,8 @@ export const plants = {
   cn_drive_id: ['  if (id && !known(id)) return `Drive file ${id} is neither', '  if (false) return `Drive file ${id} is neither', 'hook-dispatch.mjs'],
   cn_drive_seen: ['(id.length >= 10 && seen.includes(id))', '(id.length >= 10)', 'hook-dispatch.mjs'],
   cn_drive_tools: ['tail.seenInResults(entries, /Google_Drive/)', 'tail.seenInResults(entries)', 'hook-dispatch.mjs'],
+  cn_named_drive_pass: ["  ['drive', 'download_file_content'],\n", '', 'hook-dispatch.mjs'],
+  cn_named_drive_refuse: ["  if (/drive/i.test(parts.server)) return driveRead(p, name);\n", "  if (/drive/i.test(parts.server) && name !== 'download_file_content') return driveRead(p, name);\n", 'hook-dispatch.mjs'],
+  cn_named_other: ["  ['mail', 'download_gmail_attachment'],\n", '', 'hook-dispatch.mjs'],
+  cn_named_server: ['tool === name && s.includes(part));\n', 'tool === name);\n', 'hook-dispatch.mjs'],
 };

@@ -1,0 +1,3 @@
+Q-HUB-677: The line that names a run with no end at a start assumes that the record does not yet hold that start's own entry when the start hook runs, and where the harness writes the entry first the line never prints. The stop guard reads a tail of 32 MB of the record for launches on every stop that lacks the lifting words, and what that costs on a very large record is not measured. A launch whose result holds no task id counts as no run, in the stop guard and in the dispatcher's count.
+
+Fix in: `hook-dispatch.mjs`, `stop-guard.mjs`. The first real restart under a run shows whether the line prints, the tail's cost is measured on the largest record at hand, and a launch with no task id is counted or shown not to occur.

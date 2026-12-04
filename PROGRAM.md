@@ -66,7 +66,7 @@ The pieces of work in the order they are taken. Each numbered line is one piece:
 5. Two settings outside the hub that bear on secrets and on the network, each put as an exact need: P-657, P-658.
 6. Part 6, the requirements on a live page: P-632.
 7. What comes back first of what was retired on 12 November 2026, the tier told taken first: P-709, P-610, P-710, P-711, P-712, P-713, P-714.
-8. The integration of the hub into each app, Jefferson Photography Studio and Quietkeep first, and the apps' side: P-721, P-722, P-22, P-635, P-656.
+8. The integration of the hub into each app, Jefferson Photography Studio and Quietkeep first, and the apps' side: P-721, P-722, P-22, P-635, P-656, P-734.
 9. The run script sends together the steps that share no file, and puts right what a checker named: P-645, P-648, P-649.
 10. Part 3, a step put right without a new signature: P-628, P-653, P-723.
 11. Part 4, each rule told at the point of the act: P-631.
@@ -84,6 +84,7 @@ The pieces of work in the order they are taken. Each numbered line is one piece:
 23. What the page of 28 November 2026 that put the requirements on the short page found and left: P-670.
 24. What the pages of 29 and 30 November 2026 found and left: P-671, P-672, P-673, P-674.
 25. What was retired on 12 November 2026, judged again from the record: P-675, P-676, P-677, P-678, P-679, P-680, P-681, P-682, P-683, P-684, P-685, P-686, P-687, P-688, P-689, P-690, P-691, P-692, P-693, P-694, P-695, P-696, P-697, P-698, P-699, P-700, P-701, P-702, P-703, P-704, P-705, P-706, P-707, P-708, P-715, P-716, P-717, P-718.
+26. What the runs of 2 December 2026 found and left: P-725, P-726, P-727, P-728, P-729, P-730, P-731, P-732, P-733.
 
 ## What waits on the owner
 
@@ -99,7 +100,7 @@ Each line is something only a person can do: what it is, a colon, and the keys o
 
 ## Items
 
-723 items (P-589 to P-597 the keys Q-HUB-535 to Q-HUB-543, filed from the photography session's notes of 11 November, eight of its first block and one passed in after it; P-585 a test set for Quietkeep, new work named on 11 November, entered by the filing of a Quietkeep session's notes and not from the Found queue; P-567 the hub's stand-down for a trial of the harness's own parts, entered by step 204 of the plan of 11 November and not from the Found queue; P-559 to P-566 the keys Q-HUB-507 to Q-HUB-514, filed by step 421 of the plan of 10 November that made a mask from samples, six the main thread's own and two found in that plan's reports; P-558 the infrared app's editor gaining a mask made from samples, entered by step 421 of that plan and not from the Found queue; P-557 the infrared app's test page making a mask from samples, entered by step 409 of that plan, which wrote the decision record for it and built it, and not from the Found queue; P-540 to P-556 the keys Q-HUB-490 to Q-HUB-506, filed by step 202 of the plan of 10 November that made the claim, the landing, the filing and the close commands, ten from that plan's words, five from the manager notes and two found in its reports; P-535 to P-539 the keys Q-HUB-485 to Q-HUB-489, filed by step 407 of the plan of 10 November for the tap labelling, all found in that plan's reports; P-514 to P-533 the keys Q-HUB-465 to Q-HUB-484, filed by step 195 of the plan of 10 November that held a session to the cost of its work, eleven from that plan's words and nine found in its reports; P-534 that plan's own item, entered by step 195 and not from the Found queue; P-502 to P-513 the keys Q-HUB-453 to Q-HUB-464, filed by step 187 of the plan of the batch's fifth wave of 10 November, nine found in that plan's reports and three the main thread's own; P-484 the infrared app's separation measure read on the device and P-485 the infrared app's tap labelling, both entered by step 389 of the plan that read the separation measure on the device, on 9 November, and not from the Found queue; P-486 to P-501 the keys Q-HUB-437 to Q-HUB-452, filed by that step, three found in that plan's reports and thirteen the main thread's own; P-479 to P-483 the keys Q-HUB-432 to Q-HUB-436, filed by step 167 of the plan of the batch's fourth wave of 10 November, four found in that plan's reports and one the defect its Design names and step 166 put right; P-461 to P-478 the keys Q-HUB-414 to Q-HUB-431, filed by step 382 of the plan that closed the separation instrument of 9 November, five found in that plan's reports and thirteen the main thread's own; P-460 the infrared app's separation instrument, entered by step 382 of that plan and not from the Found queue; P-451 to P-459 the keys Q-HUB-405 to Q-HUB-413, filed by step 160 of the plan of the batch's third wave of 9 November, seven found in that wave's run and two met by the main thread; P-448 the infrared app's colour panel's rim, entered by step 370 of the plan of the panel's rim of 9 November and not from the Found queue; P-449 and P-450 the keys Q-HUB-403 and Q-HUB-404, filed by step 370 of that plan from the main thread's own findings; P-435 to P-447 the keys Q-HUB-390 to Q-HUB-402, filed by step 153 of the plan of the batch's second wave of 9 November, eleven found in the first wave's run and two in this plan's own; P-422 to P-434 the keys Q-HUB-377 to Q-HUB-389, filed by step 365 of the plan of the infrared app's colour panel of 9 November, four of them carried from the plans of 8 and 9 November and nine found in that plan's own run; P-417 to P-421 the keys Q-HUB-372 to Q-HUB-376, filed by step 147 of the plan of the batch's first wave of 9 November; P-416 the infrared app's colour panel for making a look, entered by the second send of step 357 of the plan of 9 November and not from the Found queue; P-415 the key Q-HUB-371, filed by step 138 of the plan of the batch's first wave of 9 November; P-407 to P-414 the keys Q-HUB-363 to Q-HUB-370, filed by step 136 of the plan of the planning method of 9 November; P-401 to P-406 the keys Q-HUB-357 to Q-HUB-362, filed by step 130 of the plan of the planning method of 9 November; P-389 to P-400 the keys Q-HUB-345 to Q-HUB-356, filed by step 128 of the plan of the standing problems of the gates; P-366 to P-388 the keys Q-HUB-322 to Q-HUB-344, filed by step 118 of the plan of the standing problems of the gates; P-365 the infrared app's populations measured by place, entered by step 339 of that plan and not from the Found queue; P-358 to P-364 the keys Q-HUB-315 to Q-HUB-321, filed by the second send of step 108 of the same plan; P-352 to P-357 the keys Q-HUB-309 to Q-HUB-314, filed by step 108 of the plan of the four gates of 7 November; P-351 the key Q-HUB-308, filed by step 337 of the plan of the infrared app's separation measure; P-350 the infrared app's separation measure of 9 November, entered by step 331 of that plan and not from the Found queue; P-349 the key Q-HUB-307, filed by step 330 of the plan that fixes the sweep and regathers the separation research; P-348 the infrared app's test page work of 8 November, entered by step 329 of that plan and not from the Found queue; P-344 to P-347 the keys Q-HUB-303 to Q-HUB-306, filed by step 103 of the plan of the four gates of 7 November; P-343 the key Q-HUB-302, filed by step 102 of the first batch plan; P-317 to P-319 the keys Q-HUB-276 to Q-HUB-278, filed by step 85 of the plan that closed P-21 after the lock of 6 November; P-320 to P-342 the keys Q-HUB-279 to Q-HUB-301, filed by step 99 of the first batch plan, whose first three keys moved past the keys of the remote's, so P-340 to P-342 are the keys Q-HUB-299 to Q-HUB-301; P-309 the batch seed, named by the owner on 5 November, and P-310 to P-316 the keys Q-HUB-269 to Q-HUB-275, filed by step 92 of the plan that wrote it; P-300 to P-308 the keys Q-HUB-260 to Q-HUB-268, filed by step 87 of the plan that closes P-21; P-288 the plan seed, named by the owner on 5 November, and P-289 to P-299 the keys Q-HUB-249 to Q-HUB-259, filed by step 83 of the plan that wrote it; P-287 the owner's named work of 5 November, which entered by being named and not from the Found queue; P-286 the key Q-HUB-245, filed by step 72 of the plan of 4 November; P-269 to P-277 are the keys Q-HUB-228 to Q-HUB-236, P-278 to P-284 the keys Q-HUB-237 to Q-HUB-243, filed by step 63 of the plan of 3 November, and P-285 the key Q-HUB-244, filed by step 69 of the plan that took up its remainder): 10 built by the redesign plan, 7 parked items (the 5 of the redesign's settings part, the publish prompt, and the list of paragraphs of the instruction file, which is P-268 and stands at the end of the parked settings), 1 blind-areas item, 1 workflow-security item (P-287), 4 documented mechanisms, 9 knowledge layers, 4 dependency updates, 9 siblings owing a hub pin or a sweep caller, 15 other entries, and 663 findings, one for each key of the Found queue from Q-HUB-1 to Q-HUB-543 that has a file or a line (P-171 to P-267 are the keys Q-HUB-131 to Q-HUB-227, filed by step 54 and step 60 of the redesign plan, in key order except that Q-HUB-198 stands at P-228 beside Q-HUB-187, whose defect it repeats; the keys Q-HUB-188 to Q-HUB-197 therefore stand one place later than their number plus 40).
+734 items (P-589 to P-597 the keys Q-HUB-535 to Q-HUB-543, filed from the photography session's notes of 11 November, eight of its first block and one passed in after it; P-585 a test set for Quietkeep, new work named on 11 November, entered by the filing of a Quietkeep session's notes and not from the Found queue; P-567 the hub's stand-down for a trial of the harness's own parts, entered by step 204 of the plan of 11 November and not from the Found queue; P-559 to P-566 the keys Q-HUB-507 to Q-HUB-514, filed by step 421 of the plan of 10 November that made a mask from samples, six the main thread's own and two found in that plan's reports; P-558 the infrared app's editor gaining a mask made from samples, entered by step 421 of that plan and not from the Found queue; P-557 the infrared app's test page making a mask from samples, entered by step 409 of that plan, which wrote the decision record for it and built it, and not from the Found queue; P-540 to P-556 the keys Q-HUB-490 to Q-HUB-506, filed by step 202 of the plan of 10 November that made the claim, the landing, the filing and the close commands, ten from that plan's words, five from the manager notes and two found in its reports; P-535 to P-539 the keys Q-HUB-485 to Q-HUB-489, filed by step 407 of the plan of 10 November for the tap labelling, all found in that plan's reports; P-514 to P-533 the keys Q-HUB-465 to Q-HUB-484, filed by step 195 of the plan of 10 November that held a session to the cost of its work, eleven from that plan's words and nine found in its reports; P-534 that plan's own item, entered by step 195 and not from the Found queue; P-502 to P-513 the keys Q-HUB-453 to Q-HUB-464, filed by step 187 of the plan of the batch's fifth wave of 10 November, nine found in that plan's reports and three the main thread's own; P-484 the infrared app's separation measure read on the device and P-485 the infrared app's tap labelling, both entered by step 389 of the plan that read the separation measure on the device, on 9 November, and not from the Found queue; P-486 to P-501 the keys Q-HUB-437 to Q-HUB-452, filed by that step, three found in that plan's reports and thirteen the main thread's own; P-479 to P-483 the keys Q-HUB-432 to Q-HUB-436, filed by step 167 of the plan of the batch's fourth wave of 10 November, four found in that plan's reports and one the defect its Design names and step 166 put right; P-461 to P-478 the keys Q-HUB-414 to Q-HUB-431, filed by step 382 of the plan that closed the separation instrument of 9 November, five found in that plan's reports and thirteen the main thread's own; P-460 the infrared app's separation instrument, entered by step 382 of that plan and not from the Found queue; P-451 to P-459 the keys Q-HUB-405 to Q-HUB-413, filed by step 160 of the plan of the batch's third wave of 9 November, seven found in that wave's run and two met by the main thread; P-448 the infrared app's colour panel's rim, entered by step 370 of the plan of the panel's rim of 9 November and not from the Found queue; P-449 and P-450 the keys Q-HUB-403 and Q-HUB-404, filed by step 370 of that plan from the main thread's own findings; P-435 to P-447 the keys Q-HUB-390 to Q-HUB-402, filed by step 153 of the plan of the batch's second wave of 9 November, eleven found in the first wave's run and two in this plan's own; P-422 to P-434 the keys Q-HUB-377 to Q-HUB-389, filed by step 365 of the plan of the infrared app's colour panel of 9 November, four of them carried from the plans of 8 and 9 November and nine found in that plan's own run; P-417 to P-421 the keys Q-HUB-372 to Q-HUB-376, filed by step 147 of the plan of the batch's first wave of 9 November; P-416 the infrared app's colour panel for making a look, entered by the second send of step 357 of the plan of 9 November and not from the Found queue; P-415 the key Q-HUB-371, filed by step 138 of the plan of the batch's first wave of 9 November; P-407 to P-414 the keys Q-HUB-363 to Q-HUB-370, filed by step 136 of the plan of the planning method of 9 November; P-401 to P-406 the keys Q-HUB-357 to Q-HUB-362, filed by step 130 of the plan of the planning method of 9 November; P-389 to P-400 the keys Q-HUB-345 to Q-HUB-356, filed by step 128 of the plan of the standing problems of the gates; P-366 to P-388 the keys Q-HUB-322 to Q-HUB-344, filed by step 118 of the plan of the standing problems of the gates; P-365 the infrared app's populations measured by place, entered by step 339 of that plan and not from the Found queue; P-358 to P-364 the keys Q-HUB-315 to Q-HUB-321, filed by the second send of step 108 of the same plan; P-352 to P-357 the keys Q-HUB-309 to Q-HUB-314, filed by step 108 of the plan of the four gates of 7 November; P-351 the key Q-HUB-308, filed by step 337 of the plan of the infrared app's separation measure; P-350 the infrared app's separation measure of 9 November, entered by step 331 of that plan and not from the Found queue; P-349 the key Q-HUB-307, filed by step 330 of the plan that fixes the sweep and regathers the separation research; P-348 the infrared app's test page work of 8 November, entered by step 329 of that plan and not from the Found queue; P-344 to P-347 the keys Q-HUB-303 to Q-HUB-306, filed by step 103 of the plan of the four gates of 7 November; P-343 the key Q-HUB-302, filed by step 102 of the first batch plan; P-317 to P-319 the keys Q-HUB-276 to Q-HUB-278, filed by step 85 of the plan that closed P-21 after the lock of 6 November; P-320 to P-342 the keys Q-HUB-279 to Q-HUB-301, filed by step 99 of the first batch plan, whose first three keys moved past the keys of the remote's, so P-340 to P-342 are the keys Q-HUB-299 to Q-HUB-301; P-309 the batch seed, named by the owner on 5 November, and P-310 to P-316 the keys Q-HUB-269 to Q-HUB-275, filed by step 92 of the plan that wrote it; P-300 to P-308 the keys Q-HUB-260 to Q-HUB-268, filed by step 87 of the plan that closes P-21; P-288 the plan seed, named by the owner on 5 November, and P-289 to P-299 the keys Q-HUB-249 to Q-HUB-259, filed by step 83 of the plan that wrote it; P-287 the owner's named work of 5 November, which entered by being named and not from the Found queue; P-286 the key Q-HUB-245, filed by step 72 of the plan of 4 November; P-269 to P-277 are the keys Q-HUB-228 to Q-HUB-236, P-278 to P-284 the keys Q-HUB-237 to Q-HUB-243, filed by step 63 of the plan of 3 November, and P-285 the key Q-HUB-244, filed by step 69 of the plan that took up its remainder): 10 built by the redesign plan, 7 parked items (the 5 of the redesign's settings part, the publish prompt, and the list of paragraphs of the instruction file, which is P-268 and stands at the end of the parked settings), 1 blind-areas item, 1 workflow-security item (P-287), 4 documented mechanisms, 9 knowledge layers, 4 dependency updates, 9 siblings owing a hub pin or a sweep caller, 15 other entries, and 674 findings, one for each key of the Found queue from Q-HUB-1 to Q-HUB-543 that has a file or a line (P-171 to P-267 are the keys Q-HUB-131 to Q-HUB-227, filed by step 54 and step 60 of the redesign plan, in key order except that Q-HUB-198 stands at P-228 beside Q-HUB-187, whose defect it repeats; the keys Q-HUB-188 to Q-HUB-197 therefore stand one place later than their number plus 40).
 
 ## Items the redesign plan builds
 
@@ -7958,5 +7959,95 @@ Depends: none.
 Repository: hub. Goal: 5. State: open. Plan: none.
 
 Acceptance: The running page says what a restored plan mode does to a run's agents and the one act that clears it, read at a restart that restored it under a run.
+
+Depends: none.
+
+### P-724. Q-HUB-670: A connector's tool that only reads was refused as a write where its name carries no reading verb
+
+Repository: hub. Goal: 6. State: done. Plan: none.
+
+Done: The connector hold names the six tools that only read and carry no reading verb, each with its server, and judges each as a read, so a download through Drive of a handed-over file passes as it did before 12 November 2026 and one of any other file is refused.
+
+Acceptance: A download through the Drive connector of a file that was handed over passes for the main thread and for an agent, one of any other file is refused with the words for an id that was not handed over, each of the other five named tools is judged as a read, and the same name on any other server is still refused as a write.
+
+Depends: none.
+
+### P-725. Q-HUB-671: The hold on the main thread's shell sets no limit on forms of five commands that can do more than read
+
+Repository: hub. Goal: 6. State: open. Plan: none.
+
+Acceptance: No command of the reader list passes the hold in a form that writes a file, sets the clock or a configuration, or starts another command, and a case holds each refusal.
+
+Depends: none.
+
+### P-726. Q-HUB-672: An agent that sends output to a file outside the scratchpad is held at its first refusal, and a run stopped on it
+
+Repository: hub. Goal: 5. State: open. Plan: none.
+
+Acceptance: A run does not stop where an agent first aims a throwaway file outside the scratchpad: the write is refused, the agent is told where such a file goes and is not held, and a second such write holds it, with a case each way.
+
+Depends: none.
+
+### P-727. Q-HUB-673: On the hub's own thread the print of where the work stands is refused for the checkout's copy of the list's tool
+
+Repository: hub. Goal: 6. State: open. Plan: none.
+
+Acceptance: In a session launched in the hub's checkout, node on that checkout's program.mjs with the word stands passes on the main thread, and with any other word is refused.
+
+Depends: none.
+
+### P-728. Q-HUB-674: Four shell lines that standing pages still name are no readers for the main thread
+
+Repository: hub. Goal: 6. State: open. Plan: none.
+
+Acceptance: No standing page asks the main thread for a shell line that the readers hold refuses, or the page that asks says what stands in its place.
+
+Depends: none.
+
+### P-729. Q-HUB-675: The suite's output is cut in its middle, so a red line is not read from the first run
+
+Repository: hub. Goal: 2. State: open. Plan: none.
+
+Acceptance: A landing reads the count and each red case's line from the first run of the suite.
+
+Depends: none.
+
+### P-730. Q-HUB-676: The mark for an agent's first change of directory is a file beside the latch
+
+Repository: hub. Goal: 6. State: open. Plan: none.
+
+Acceptance: A second change of directory by an agent is told from that agent's own record, with a case, and no mark file stands beside the latch.
+
+Depends: none.
+
+### P-731. Q-HUB-677: Three things of the round for a run with nobody watching are not measured
+
+Repository: hub. Goal: 5. State: open. Plan: none.
+
+Acceptance: Each of the three is measured or tried, and the code is brought to what the measure shows.
+
+Depends: none.
+
+### P-732. Q-HUB-678: The old refusal of a reply that offers to drop a check was not brought back with the ask for the next work
+
+Repository: hub. Goal: 6. State: open. Plan: none.
+
+Acceptance: The stop guard refuses a reply that offers to drop a check, with a case each way and a planted failure, or the judgement of what was retired says why it is not wanted.
+
+Depends: none.
+
+### P-733. Q-HUB-679: Two checks of 2 December 2026 passed what they had not read
+
+Repository: hub. Goal: 6. State: open. Plan: none.
+
+Acceptance: A check that has not read a part of the commit says so in its first lines and does not pass it, and no check passes a Done line that a Found line of the round goes against.
+
+Depends: none.
+
+### P-734. Q-HUB-680: The fetch of a handed-over file has not been run whole under the holds of December 2026
+
+Repository: hub. Goal: 1. State: open. Plan: none.
+
+Acceptance: A page in the own session of Jefferson Photography Studio has fetched a handed-over photograph by the method the running page gives, the hub's session has read that run's record, and the running page's line is brought to what the run showed.
 
 Depends: none.

@@ -79,7 +79,9 @@
  *                       the session's own and are not judged (what reaches GitHub is the push guard's). A tool that does not read is refused, with words that
  *                       open CONNECTOR WRITE, name the tool and say that a session writes nothing through a connector and that nothing in a session lifts it:
  *                       the act is made in that service by a person. A tool reads where its name opens or ends with get, list, search, read, describe, status or
- *                       count, as the old plan guard read it. A read through the Drive connector is judged as the Drive guard judged it before 12 November 2026
+ *                       count, as the old plan guard read it, or where it is one of six named reads on its own server: download_file_content on the Drive
+ *                       connector, download_gmail_attachment on the mail connector, suggest_time on the calendar connector, and guide, query and export on the
+ *                       documents connector. A read through the Drive connector is judged as the Drive guard judged it before 12 November 2026
  *                       (`driveRead`, with its words): a listing of recent files, a search of the whole Drive's text and a search whose clauses use or, not or
  *                       != are refused; a search passes only where each folder it names is in an index of handed-over files (tools/owner-images.json) or was
  *                       returned by an earlier call of the session, or each title it names is a whole phrase of the newest typed message; a read by id passes
@@ -1204,6 +1206,16 @@ function holdFiles(p) {
 // ---- the connector hold: a connector's tool is named mcp__<server>__<name>; the servers of the session's own are no connectors ----
 const OWN_SERVERS = /^(?:claude-code-remote|ccd_session|github)$/i;
 const CONNECTOR_VERBS = '(?:get|list|search|read|describe|status|count)';
+// Six tools only read and carry no reading verb in their names. Each pair is a part of its server's name and the tool's own name in lower case, and a
+// name counts only on its own server: the same name on any other server is no read.
+const CONNECTOR_NAMED_READS = [
+  ['drive', 'download_file_content'],
+  ['mail', 'download_gmail_attachment'],
+  ['calendar', 'suggest_time'],
+  ['doc', 'guide'],
+  ['doc', 'query'],
+  ['doc', 'export'],
+];
 const WHY_CONNECTOR = 'Why: a connector reaches an account that is a person\'s own, and what is sent, shared, moved or deleted through it is out of the session\'s reach to take back, so the session reads only what was handed over and the act is made in that service by a person. ';
 const CONNECTOR_WRITE_TEXT = (tool) => `CONNECTOR WRITE: ${tool} is refused for the main thread and for every agent, because it does not read. A session writes, sends, shares, moves, labels, trashes or deletes nothing through a connector, and nothing in a session lifts this: the act is made in that service by a person. `
   + WHY_CONNECTOR.trimEnd();
@@ -1222,9 +1234,14 @@ function connectorParts(tool) {
   return m ? { server: m[1], name: m[2] } : null;
 }
 
-/** Does a connector's tool read? The verb opens or ends its name, as the old plan guard read it: get, list, search, read, describe, status or count. */
-function connectorReads(name) {
-  return new RegExp(`^${CONNECTOR_VERBS}(_|$)`).test(name) || new RegExp(`(^|_)${CONNECTOR_VERBS}$`).test(name);
+/**
+ * Does a connector's tool read? The verb opens or ends its name, as the old plan guard read it: get, list, search, read, describe, status or count.
+ * It also reads where the name is one of the six named reads (`CONNECTOR_NAMED_READS`) on a server whose name holds that pair's part, whatever its case.
+ */
+function connectorReads(server, name) {
+  if (new RegExp(`^${CONNECTOR_VERBS}(_|$)`).test(name) || new RegExp(`(^|_)${CONNECTOR_VERBS}$`).test(name)) return true;
+  const s = String(server).toLowerCase();
+  return CONNECTOR_NAMED_READS.some(([part, tool]) => tool === name && s.includes(part));
 }
 
 /** The words of a typed message that name what a connector reads: by the server's name, mail, calendar and docs having words of their own. */
@@ -1292,7 +1309,9 @@ function driveRead(p, name) {
 
 /**
  * HOOK `connector`: a call of a connector's tool, by the main thread or by an agent.
- * @returns {string|null} the refusal, or null. A tool of the session's own servers is not judged. A tool that does not read is refused. A read through
+ * @returns {string|null} the refusal, or null. A tool of the session's own servers is not judged. A tool that does not read is refused; a tool reads
+ *   by one of the seven verbs in its name, or as one of the six named reads on its own server (download_file_content on Drive, download_gmail_attachment
+ *   on mail, suggest_time on calendar, guide, query and export on docs). A read through
  *   the Drive connector is judged by `driveRead`; a read through another connector is refused for an agent, and for the main thread unless the newest
  *   typed message names what is read. No latch is written for the main thread; a refusal of an agent's call writes that agent's latch.
  */
@@ -1301,7 +1320,7 @@ function holdConnector(p) {
   if (!parts) return null;
   if (OWN_SERVERS.test(parts.server)) return null;
   const name = parts.name.toLowerCase();
-  if (!connectorReads(name)) return CONNECTOR_WRITE_TEXT(p.tool_name);
+  if (!connectorReads(parts.server, name)) return CONNECTOR_WRITE_TEXT(p.tool_name);
   if (/drive/i.test(parts.server)) return driveRead(p, name);
   if (p.agent_id) return CONNECTOR_READ_TEXT(p.tool_name, null);
   const words = connectorWords(parts.server);

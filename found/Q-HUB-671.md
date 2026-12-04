@@ -1,0 +1,3 @@
+Q-HUB-671: The hold that passes only readers in the main thread's shell was brought on 2 December 2026 from the plan guard as it stood before 12 November 2026, with every limit that guard set. That guard set none on five things, and the hold sets none: what the date command is given beyond a format, a helper program named to the search command, a configuration value given on git's own line, an awk program that starts a command, and node's check switch placed after a script's name. The worker that brought the list named them in its report.
+
+Fix in: `hook-dispatch.mjs`, `guard-cases/dispatch.mjs`. Each reader of the list is read against its own manual for every form that writes, sets or starts a command, and the hold refuses each such form, with a case for each.

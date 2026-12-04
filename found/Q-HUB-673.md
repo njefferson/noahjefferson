@@ -1,0 +1,3 @@
+Q-HUB-673: The readers hold passes node on program.mjs with the word stands only for a copy of the hub that the dispatcher counts, and the count leaves out the launch folder where that folder holds its own settings, which is the hub's own checkout in the hub's session. The piece-of-work procedure says in its seventh item that the print is run in the checkout as it stands after the push. The installed copy's program.mjs passes, and after a push's pull it is level with the checkout.
+
+Fix in: `hook-dispatch.mjs`, `guard-cases/dispatch.mjs`. The readers hold counts the launch folder as a copy of the hub where it is a checkout of the hub, for the forms of node it passes on a copy.

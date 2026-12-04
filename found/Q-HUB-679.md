@@ -1,0 +1,3 @@
+Q-HUB-679: The checker of the third round said it had not read every line of the stop guard's change or of the new cases, and passed on the suite and the planted failures. The checker of the fifth round passed a Done line that said the Drive connector's reads were judged as before, while the report it read held the worker's note that a download was refused.
+
+Fix in: `plans/native/roles/checker.md`, `.claude/agents/checker.md`. The role says that a check reads each line a round's reports open with the word Found against the result, names in its first lines what it did not read, and does not pass on a part it did not read.

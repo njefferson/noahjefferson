@@ -4,12 +4,12 @@ This page is made from `PROGRAM.md` by the list's own tool, `node program.mjs st
 
 ## Next
 
-8. The integration of the hub into each app, Jefferson Photography Studio and Quietkeep first, and the apps' side. P-721 open, P-722 open, P-22 open, P-635 open, P-656 open.
+8. The integration of the hub into each app, Jefferson Photography Studio and Quietkeep first, and the apps' side. P-721 open, P-722 open, P-22 open, P-635 open, P-656 open, P-734 open.
 
 ## Open, in order
 
 - 5. Two settings outside the hub that bear on secrets and on the network, each put as an exact need. P-657 open, P-658 open.
-- 8. The integration of the hub into each app, Jefferson Photography Studio and Quietkeep first, and the apps' side. P-721 open, P-722 open, P-22 open, P-635 open, P-656 open.
+- 8. The integration of the hub into each app, Jefferson Photography Studio and Quietkeep first, and the apps' side. P-721 open, P-722 open, P-22 open, P-635 open, P-656 open, P-734 open.
 - 9. The run script sends together the steps that share no file, and puts right what a checker named. P-645 open, P-648 open, P-649 open.
 - 10. Part 3, a step put right without a new signature. P-628 open, P-653 open, P-723 open.
 - 11. Part 4, each rule told at the point of the act. P-631 open.
@@ -27,6 +27,7 @@ This page is made from `PROGRAM.md` by the list's own tool, `node program.mjs st
 - 23. What the page of 28 November 2026 that put the requirements on the short page found and left. P-670 open.
 - 24. What the pages of 29 and 30 November 2026 found and left. P-671 open, P-672 open, P-674 open.
 - 25. What was retired on 12 November 2026, judged again from the record. P-678 open, P-682 open, P-684 open, P-687 open, P-688 open, P-689 open, P-691 open, P-696 open, P-699 open, P-700 open, P-701 open, P-702 open, P-703 open, P-704 open, P-705 open, P-706 open, P-707 open, P-708 open, P-715 open, P-716 open, P-717 open, P-718 open.
+- 26. What the runs of 2 December 2026 found and left. P-725 open, P-726 open, P-727 open, P-728 open, P-729 open, P-730 open, P-731 open, P-732 open, P-733 open.
 
 ## Landed
 
