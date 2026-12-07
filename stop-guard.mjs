@@ -25,6 +25,15 @@
  *      and the reply's first line holds no word opening `compact` and a time of day. The refusal gives the line to use, `Compacted at`, the
  *      time of the compaction's entry in California time, and `California time.`. It is asked once for each compaction, and a follow-up that
  *      carries the line lifts it. A compaction whose entry carries no readable time is not judged;
+ *   p. is the first reply after a run of refusals by a usage limit and does not say so: the record holds, between the reply before this one
+ *      (as `replyBefore` gives it) and this reply, one or more entries of the type assistant of the main thread whose model reads `<synthetic>`
+ *      and whose `apiError` reads `usage_limit_reached`, and the reply's first line holds no word `limit` and a time of day. The refusal gives
+ *      the line to use, `A usage limit refused this thread from`, the day and time of the first refusal in California time, `California time,
+ *      and it was due back at`, the day and time from `resetsAt` of the newest, and a full stop; where the newest names no reset the line ends
+ *      with a full stop after `California time`. One first line may hold this and the compaction's line of g. Where p is judged the first line
+ *      is set aside from i, as g's line is. It is asked once for each run of refusals, and a reply that carries the line lifts it. An entry
+ *      of an agent or of a sidechain is not counted, and a refusal entry with no readable time is not judged. An entry whose model reads
+ *      `<synthetic>` is the harness's own words and is no reply of the session for g or p;
  *   h. says what state a task, an agent, a branch, a push, a deploy, a file, a workflow, a run, a commit, a build, a release, a check, the
  *      working copy or a remote is in, in a turn whose record holds no result of a tool that is no error and no hook's refusal. The refusal
  *      names the sentence. A sentence that says `I think` with an offer to run the check passes, and so does a question or a condition;
@@ -203,7 +212,53 @@ function californiaTime(ms) {
 
 const isMain = (e) => e && !e.isSidechain && !e.agentId;
 const hasToolUse = (e) => Array.isArray(e?.message?.content) && e.message.content.some((b) => b?.type === 'tool_use');
-const isFinalReply = (e) => e?.type === 'assistant' && isMain(e) && !hasToolUse(e) && textOf(e).trim().length > 0;
+// An entry whose model reads `<synthetic>` is the harness's own words, as the text it writes at a usage limit's refusal: it is no reply of the session.
+const isSynthetic = (e) => e?.message?.model === '<synthetic>';
+const isFinalReply = (e) => e?.type === 'assistant' && isMain(e) && !isSynthetic(e) && !hasToolUse(e) && textOf(e).trim().length > 0;
+
+/**
+ * The index of the reply before the one at `at`: the newest earlier final reply of the main thread that this guard did not refuse, or -1 where
+ * there is none. A reply that this guard refused does not count: the follow-up that answers the refusal is still the first. An entry of the
+ * harness's own words (model `<synthetic>`) is no reply.
+ */
+function replyBefore(entries, at) {
+  const refusedAfter = (i) => {
+    for (let j = i + 1; j < at; j++) {
+      const e = entries[j];
+      if (e?.type === 'assistant' && isMain(e)) return false;
+      if (e?.type === 'system' && e.subtype === 'stop_hook_summary' && Array.isArray(e.hookErrors)
+        && e.hookErrors.some((h) => String(h).includes(REFUSED_MARK))) return true;
+    }
+    return false;
+  };
+  for (let i = at - 1; i >= 0; i--) if (isFinalReply(entries[i]) && !refusedAfter(i)) return i;
+  return -1;
+}
+
+/**
+ * The refusals by a usage limit that stand in the main thread's record between the reply before the one judged and that reply: each an entry
+ * of the type assistant, of the main thread, whose model reads `<synthetic>` and whose `apiError` reads `usage_limit_reached`. The entry judged
+ * is never counted, and an entry of an agent or of a sidechain is not.
+ * @returns {{at: number, resetsAt: number|null}[]} each one's time in ms (NaN where the entry holds none) and its reset in ms, or null where it names none.
+ */
+function limitRefusalsSince(entries, lastEntry) {
+  const at = entries.lastIndexOf(lastEntry);
+  if (at < 0) return [];
+  const out = [];
+  for (let i = replyBefore(entries, at) + 1; i < at; i++) {
+    const e = entries[i];
+    if (!e || e.type !== 'assistant' || !isMain(e) || !isSynthetic(e) || e.apiError !== 'usage_limit_reached') continue;
+    const reset = Number(e.apiErrorParams?.rate_limit_info?.resetsAt);
+    out.push({ at: Date.parse(e.timestamp ?? ''), resetsAt: Number.isFinite(reset) && reset > 0 ? reset * 1000 : null });
+  }
+  return out;
+}
+
+/** A day and a time of day in California, as `December 4, 08:00`. */
+function californiaDayTime(ms) {
+  const day = new Date(ms).toLocaleDateString('en-US', { timeZone: 'America/Los_Angeles', month: 'long', day: 'numeric' });
+  return `${day}, ${californiaTime(ms)}`;
+}
 
 /**
  * The time of the newest compaction the record shows since the reply before this one, or since its start where there is none.
@@ -217,17 +272,7 @@ const isFinalReply = (e) => e?.type === 'assistant' && isMain(e) && !hasToolUse(
 function compactionSince(entries, lastEntry) {
   const at = entries.lastIndexOf(lastEntry);
   if (at < 0) return null;
-  const refusedAfter = (i) => {
-    for (let j = i + 1; j < at; j++) {
-      const e = entries[j];
-      if (e?.type === 'assistant' && isMain(e)) return false;
-      if (e?.type === 'system' && e.subtype === 'stop_hook_summary' && Array.isArray(e.hookErrors)
-        && e.hookErrors.some((h) => String(h).includes(REFUSED_MARK))) return true;
-    }
-    return false;
-  };
-  let from = -1;
-  for (let i = at - 1; i >= 0; i--) if (isFinalReply(entries[i]) && !refusedAfter(i)) { from = i; break; }
+  const from = replyBefore(entries, at);
   let boundary = null;
   let summary = null;
   for (let i = from + 1; i < at; i++) {
@@ -406,6 +451,18 @@ try {
     if (!said) faults.push(`its first line does not say that the session was compacted and when. The record shows a compaction since the reply before this one. Open the reply with this line: Compacted at ${californiaTime(compactedAt)} California time. A first line that holds a word opening compact and a time of day lifts this, and it is asked once for each compaction.`);
   }
 
+  // p. The first reply after a run of refusals by a usage limit says so, and when the limit is due back.
+  const refusedByLimit = lastMain ? limitRefusalsSince(mainEntries, lastMain) : [];
+  const firstRefused = refusedByLimit.find((r) => Number.isFinite(r.at));
+  let limitJudged = false;
+  if (firstRefused) {
+    limitJudged = true;
+    const newest = refusedByLimit[refusedByLimit.length - 1];
+    const dueBack = newest.resetsAt === null ? '' : `, and it was due back at ${californiaDayTime(newest.resetsAt)}`;
+    const said = /\blimit\b/i.test(open) && /(?<![\d:])\d{1,2}:\d{2}(?![\d:])/.test(open);
+    if (!said) faults.push(`its first line does not say that a usage limit refused this thread and when. The record shows ${refusedByLimit.length} refusal${refusedByLimit.length === 1 ? '' : 's'} by a usage limit since the reply before this one. Open the reply with this line: A usage limit refused this thread from ${californiaDayTime(firstRefused.at)} California time${dueBack}. A first line that holds the word limit and a time of day lifts this, and it is asked once for each run of refusals.`);
+  }
+
   // h. A statement of state made with nothing read in the turn.
   const inTurn = readInTurn(mainEntries);
   if (!inTurn.results.length) {
@@ -415,7 +472,7 @@ try {
   }
 
   // i. A time of day written with no read of the clock in the turn.
-  const compactLine = /\bcompact\w*/i.test(open) ? open : null;
+  const compactLine = /\bcompact\w*/i.test(open) || limitJudged ? open : null;
   const timed = lines.filter((l) => l !== compactLine).join('\n');
   const times = [...timed.matchAll(/(?<![\d:.])(\d{1,2}):(\d{2})(?![\d:])/g)].filter((m) => Number(m[1]) < 24 && Number(m[2]) < 60);
   if (times.length && !inTurn.clockRead) {

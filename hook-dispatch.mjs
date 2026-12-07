@@ -112,7 +112,8 @@
  *                       ~/.claude/plans/; and, with words that open NO BRIEF BEFORE THIS BUTTON, unless the main thread's record holds a final reply
  *                       written after the page's last write and before that go-word was typed. A final reply is a reply of the main thread that holds
  *                       text and no call of a tool (entries that share a message id are one reply). The brief is that reply, and a go-word typed
- *                       after it lifts the hold. It sets no latch, and an agent's call and a folder with no page pass.
+ *                       after it lifts the hold. An entry whose model reads `<synthetic>`, the harness's own words at a usage limit's refusal, is no
+ *                       reply. It sets no latch, and an agent's call and a folder with no page pass.
  *                  Then each repository's own hooks run. Where the handling of a call before a tool runs throws outside a hold, the dispatcher
  *                       prints one line that opens THE DISPATCHER FAILED with the error and refuses the call where its tool is not a read
  *                       (dispatcherFailure): a tool of READS, TaskStop, an agent's own return and the one Bash line that is `git -C`, the installed
@@ -132,8 +133,14 @@
  *                  and that no earlier start of that kind has ended (`runWithNoEndLine`): its id, the first eighty characters of what the call
  *                  said it was launching, and the time of the launch in California time. A start whose source is a compaction prints none, and
  *                  nothing is printed where none is counted. A later start of source startup or resume ends a launch (`runsOut` counts it no
- *                  more), as a restart of the container ends every process it launched.
- *   UserPromptSubmit   the one line, then (main thread) each typed message the queue passed over that no earlier prompt has printed, whole, under a line
+ *                  more), as a restart of the container ends every process it launched. At a startup or a resume, after the line that tells the
+ *                  serving tier, one line that opens LIMIT is printed where a usage limit refused requests of the main thread after its newest reply
+ *                  (`limitRefusals`, `limitLine`); it is the same line as at a typed message, and a start whose source is a compaction prints none.
+ *   UserPromptSubmit   the one line, then (main thread) the line that tells the serving tier, then, where a usage limit refused requests of the thread
+ *                  after its newest reply (an entry of the type assistant whose `apiError` reads usage_limit_reached and whose model reads
+ *                  `<synthetic>`; an agent's or a sidechain's is not counted), one line that opens LIMIT: how many, the times of the first and the
+ *                  last in California time, the harness's words, and the time the limit is due back, from `resetsAt` of the newest (`limitRefusals`,
+ *                  `limitLine`); then each typed message the queue passed over that no earlier prompt has printed, whole, under a line
  *                  that opens A MESSAGE THE QUEUE PASSED OVER with the time it was typed in California time (`freshPassedOver`; what was printed is
  *                  recorded in a folder beside the latch's, which PASSED_OVER_DIR moves for a case, so that it is printed once), then the typed message the
  *                  prompt carries is added to the end of the file of the typed messages
@@ -2047,6 +2054,46 @@ function servingLine(p) {
   return isTopTier(now) ? base : `${base} Drawing a page is top-tier work: before a page is drawn the state line says a switch to the top tier is wanted and the turn ends.`;
 }
 
+/**
+ * The refusals by a usage limit that stand at the end of the main thread's record.
+ * The harness writes one entry for each request a usage limit refuses: an entry of the type assistant, with no agent id, not of a sidechain,
+ * whose `apiError` reads `usage_limit_reached` and whose `message.model` reads `<synthetic>`; its text is the harness's own words and
+ * `apiErrorParams.rate_limit_info.resetsAt` holds the reset in seconds. Only those after the newest assistant entry of the main thread whose model
+ * is not `<synthetic>` are given, so a reply of the session ends the run of them.
+ * @returns {{at: number, text: string, resetsAt: number|null}[]} each such refusal in order: its time in ms (NaN where the entry holds none),
+ *   the harness's words, and the reset in ms or null where the entry names none.
+ */
+export function limitRefusals(entries) {
+  let out = [];
+  for (const e of entries ?? []) {
+    if (!e || e.type !== 'assistant' || e.isSidechain || e.agentId) continue;
+    if (e.message?.model !== '<synthetic>') { out = []; continue; }
+    if (e.apiError !== 'usage_limit_reached') continue;
+    const reset = Number(e.apiErrorParams?.rate_limit_info?.resetsAt);
+    const content = Array.isArray(e.message?.content) ? e.message.content : [];
+    const text = content.map((b) => (b?.type === 'text' ? String(b.text ?? '') : '')).join(' ').replace(/\s+/g, ' ').trim();
+    out.push({ at: Date.parse(e.timestamp ?? ''), text, resetsAt: Number.isFinite(reset) && reset > 0 ? reset * 1000 : null });
+  }
+  return out;
+}
+
+/**
+ * The line that tells a thread a usage limit refused it, printed at a typed message and at a start of source startup or resume.
+ * @returns {string|null} the line, which opens `LIMIT: `, or null where no refusal stands after the newest reply of the main thread.
+ */
+function limitLine(p) {
+  const list = limitRefusals(tail.tailEntries(mainTranscript(p), 2 * 1024 * 1024));
+  if (!list.length) return null;
+  const first = list[0];
+  const last = list[list.length - 1];
+  const due = last.resetsAt === null ? 'the entry names no reset' : `${californiaStamp(last.resetsAt)} California time`;
+  const dueFirst = last.resetsAt === null ? 'and that the entry names no reset' : `and the time the limit is due back, ${californiaStamp(last.resetsAt)}`;
+  return `LIMIT: a usage limit refused ${list.length} request${list.length === 1 ? '' : 's'} of this thread, the first at ${californiaStamp(first.at)} and the last at ${californiaStamp(last.at)} California time. `
+    + `The harness said, in the newest: ${last.text.slice(0, 300)} The limit is due back: ${due}. `
+    + 'Nothing ran on this thread in that time, and a wake that fired in it was refused with the rest. '
+    + `The first line of the reply says a usage limit refused this thread, with the time of the first refusal, ${californiaStamp(first.at)}, ${dueFirst}.`;
+}
+
 // What the run tier's refusal says of the sends that pass on the top tier.
 const RUN_TIER_WHAT = 'A run is made on the cheapest tier, because the top tier is paid for judgement and a run needs none. '
   + 'Three calls pass on the top tier: in plan mode, the checker sent a page\'s path and the word walk; outside plan mode, the hub\'s run script launched with the Workflow tool for a page that stands as it was approved; '
@@ -2265,13 +2312,15 @@ const BRIEF_TEXT = 'NO BRIEF BEFORE THIS BUTTON: no final reply has been written
 /**
  * Has the main thread written a brief since a page was written: a final reply, which is a reply of the main thread that holds text and no
  * call of a tool, written after `wrote` and before the go-word at index `last` was typed? Entries that share a message id are one reply.
+ * An entry whose model reads `<synthetic>` is the harness's own words, as the refusal by a usage limit is, and is counted as no reply.
  * @returns {boolean}
  */
 function briefedBetween(list, last, wrote) {
   const goAt = typedAt(list, last);
   const replies = new Map();
   list.forEach((e, i) => {
-    if (e?.type !== 'assistant' || e.isSidechain || e.agentId || !Array.isArray(e.message?.content)) return;
+    // An entry whose model reads `<synthetic>` is the harness's own words, as a usage limit's refusal is, and is no reply of the session.
+    if (e?.type !== 'assistant' || e.isSidechain || e.agentId || e.message?.model === '<synthetic>' || !Array.isArray(e.message?.content)) return;
     const key = e.message.id ?? `entry-${i}`;
     const r = replies.get(key) ?? { text: false, tool: false, at: NaN };
     for (const b of e.message.content) {
@@ -2434,6 +2483,9 @@ async function main(event, raw, p) {
       try { recordSwitch(p, p.model, '', 'start'); } catch (e) { process.stderr.write(`hook-dispatch.mjs: the model of the start was not recorded: ${e?.message ?? e}\n`); }
     }
     try { const serving = servingLine(p); if (serving) process.stdout.write(`${serving}\n`); } catch { /* the start prints without the line */ }
+    if (p.source === 'startup' || p.source === 'resume') {
+      try { const limit = limitLine(p); if (limit) process.stdout.write(`${limit}\n`); } catch { /* the start prints without the line */ }
+    }
     try { const more = moreThanOneRepoLine(p, root); if (more) process.stdout.write(`${more}\n`); } catch { /* the start prints without the line */ }
     // The typed messages are filed at every start: the file is written whole only where it is not there, and otherwise added to. A file that cannot be written refuses nothing: the start says so, in one line.
     try {
@@ -2463,6 +2515,7 @@ async function main(event, raw, p) {
   if (event === 'UserPromptSubmit') {
     process.stdout.write(`${PAGE_LINE}\n`);
     if (!p.agent_id) { try { const serving = servingLine(p); if (serving) process.stdout.write(`${serving}\n`); } catch { /* the message is answered without the line */ } }
+    if (!p.agent_id) { try { const limit = limitLine(p); if (limit) process.stdout.write(`${limit}\n`); } catch { /* the message is answered without the line */ } }
     // A typed message the queue passed over is printed once, whole, at the next prompt. A record that cannot be read finds none and prints nothing.
     let passedNow = [];
     if (!p.agent_id) {

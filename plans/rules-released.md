@@ -148,3 +148,9 @@ A step that meets what its page did not foresee ejects, and the run stops there.
 Two agents, a worker and a checker, on the cheapest tier that holds the rules, and about twenty minutes.
 - The owner's part is one approval card, which puts the setup script on the app's environment.
 ```
+
+The page drawn on 5 December 2026 that tells a usage limit and names the card at a launch: one line of the running page was reworded. Its line on a file handed over in Drive no longer gives a command for turning a saved text into a file, because the run of 4 December 2026 in an app showed there is no text to turn.
+
+```
+- A file handed over in Drive. The connector's download of a file that was handed over is a read, and the main thread makes it: the hub's worker and checker roles hold no connector's tool. The harness saves a long result to a file in the session's folder of saved tool results, and the line `jq -r .content FILE | base64 -d > OUT` turns that file into the photograph or the document. That line writes a file, so the main thread's shell refuses it, and a worker runs it as a step of an approved page, with OUT in the session scratchpad or a file the page names. A folder shared by link is fetched by its direct link, with no connector. What lifts a refusal of the download: the file's id in the app's index of handed-over files, or a listing of the session that returned it. Why: before 12 November 2026 this method stood in the header of one app's tool, and the hold that came back on 2 December 2026 refused the download.
+```

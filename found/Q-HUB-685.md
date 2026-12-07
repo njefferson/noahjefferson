@@ -1,0 +1,3 @@
+Q-HUB-685: On 4 December 2026 the dispatcher printed two messages as passed over by the queue, timed at two wakes of 2 December. Neither was typed by anyone: they were the harness's notice of a restart of the session's worker process and its notice of a change to the GitHub tools. The same notices stand in the session's file of typed messages as entries of their own, where a reader of the typed messages takes them for typed ones and where the newest of them can stand as the newest typed message.
+
+Fix in: `hook-dispatch.mjs`, `transcript-tail.mjs`, `guard-cases/dispatch.mjs`. The reader that tells a typed message sets the harness's own notices aside, for the print of a passed-over message, for the file of typed messages and for the hold on a typed word.

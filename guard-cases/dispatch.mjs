@@ -96,6 +96,12 @@ const BRIEF_BASE = Date.parse('2026-10-01T12:00:00Z');
 const BRIEF = /^NO BRIEF BEFORE THIS BUTTON: no final reply has been written after the page's last write and before the go-word, so the go-word decided nothing about the page as it stands\. Brief it: end this turn with one reply that says what the page does and why and asks nothing, a reply of text with no call of a tool in it, and wait for a typed message that ends with a go-word\. The button passes once such a reply has been written after the page's last write and a typed message that ends with a go-word has come after it\. Why: the decision is made on a brief of the page as it stands, and a go-word given with no brief written after the last write decided nothing about it\.\n?$/;
 /** A reply of the main thread: text only, unless `tool` is given, in which case it also holds a call of that tool; `id` gives it a message id. */
 const briefReply = (h, s, o = {}) => ({ type: 'assistant', timestamp: h.ts(s), message: { role: 'assistant', ...(o.id ? { id: o.id } : {}), content: [...(o.text === false ? [] : [{ type: 'text', text: 'The page does one thing, for this reason.' }]), ...(o.tool ? [{ type: 'tool_use', id: `tu-${s}`, name: o.tool, input: {} }] : [])] } });
+/**
+ * The entry the harness writes where a usage limit refuses a request: an assistant entry of the model `<synthetic>` that holds the harness's words
+ * and the reset in seconds, computed from a date written out; `agent` gives it an agent id, `reset: false` leaves the reset out.
+ */
+const LIMIT_RESET = Date.parse('2026-12-04T16:00:00Z') / 1000;
+const limitRefusal = (h, s, o = {}) => ({ type: 'assistant', timestamp: h.ts(s), ...(o.agent ? { agentId: 'ag-limit' } : {}), message: { role: 'assistant', model: '<synthetic>', content: [{ type: 'text', text: 'planted limit words' }] }, apiError: 'usage_limit_reached', apiErrorParams: { rate_limit_info: { status: 'rejected', ...(o.reset === false ? {} : { resetsAt: LIMIT_RESET }), rateLimitType: 'five_hour' } } });
 /** Press the button with a page under a planted home, written at `pageAt` seconds from the transcript's zero; `entries` is the main thread's record. */
 function pressButton(h, dir, entries, o = {}) {
   const w = world(h);
@@ -3710,6 +3716,96 @@ export const cases = [
       ]);
     },
   },
+  {
+    name: 'limit told: at a typed message after two refusals by a usage limit the print holds one line that opens LIMIT: with the count, the planted words and the due time in California time, and a reply of the session after the refusals, or a refusal that carries an agent id alone, prints none',
+    guards: ['lt_print', 'lt_reply', 'lt_due'],
+    run(m, dir, h) {
+      const w = world(h);
+      const rec = h.tmp('tier-rec-');
+      const at = (entries) => w.run(dir, { transcript_path: h.transcript(entries), prompt: 'Go.' }, { TIER_RECORD_DIR: rec }, 'UserPromptSubmit');
+      const lineOf = (r) => r.stdout.split('\n').filter((l) => l.startsWith('LIMIT: '));
+      const told = at([typed(h, 0, 'Go.'), modelReply(h, 1, 'planted-model'), limitRefusal(h, 2), limitRefusal(h, 3), typed(h, 4, 'Go.')]);
+      const answered = at([typed(h, 0, 'Go.'), limitRefusal(h, 1), limitRefusal(h, 2), modelReply(h, 3, 'planted-model'), typed(h, 4, 'Go.')]);
+      const agents = at([typed(h, 0, 'Go.'), modelReply(h, 1, 'planted-model'), limitRefusal(h, 2, { agent: true }), typed(h, 3, 'Go.')]);
+      const told1 = lineOf(told);
+      return h.assertAll([
+        ['the print holds exactly one line that opens LIMIT: and it follows the line that opens SERVING:', told.status === 0 && told1.length === 1 && told.stdout.indexOf('SERVING: ') >= 0 && told.stdout.indexOf('SERVING: ') < told.stdout.indexOf('LIMIT: '), said(told)],
+        ['the line gives the count 2 and the planted words', /refused 2 requests of this thread/.test(told1[0] ?? '') && /planted limit words/.test(told1[0] ?? ''), told1[0]],
+        ['the line gives the time the limit is due back in California time, from the planted reset', /due back: Dec 4, 08:00 California time/.test(told1[0] ?? ''), told1[0]],
+        ['the line says nothing ran in that time and that the first line of the reply says a usage limit refused this thread', /Nothing ran on this thread in that time/.test(told1[0] ?? '') && /first line of the reply says a usage limit refused this thread/.test(told1[0] ?? ''), told1[0]],
+        ['a reply of a model that is not synthetic after the refusals ends the run of them and the print holds no such line', answered.status === 0 && lineOf(answered).length === 0, said(answered)],
+        ['a refusal that carries an agent id is not counted and the print holds no such line', agents.status === 0 && lineOf(agents).length === 0, said(agents)],
+      ]);
+    },
+  },
+  {
+    name: 'limit told: at a start whose source is resume the line is printed, and at a start whose source is a compaction it is not; a refusal that names no reset prints the line with the words that the entry names no reset',
+    guards: ['lt_print', 'lt_reply', 'lt_due'],
+    run(m, dir, h) {
+      const entries = [typed(h, 0, 'Go.'), modelReply(h, 1, 'planted-model'), limitRefusal(h, 2), limitRefusal(h, 3)];
+      const record = h.transcript(entries);
+      const noReset = h.transcript([typed(h, 0, 'Go.'), modelReply(h, 1, 'planted-model'), limitRefusal(h, 2, { reset: false })]);
+      const tmpRoot = h.tmp('dp-tmp-');
+      const tierRec = h.tmp('dp-tier-');
+      const env = { env: { TMPDIR: tmpRoot, TIER_RECORD_DIR: tierRec } };
+      const start = (source, tr) => disp(h, dir, 'SessionStart', { source, transcript_path: tr, session_id: 'lt-session' }, env);
+      const lineOf = (r) => r.stdout.split('\n').filter((l) => l.startsWith('LIMIT: '));
+      const resume = start('resume', record);
+      const startup = start('startup', record);
+      const compact = start('compact', record);
+      const bare = start('resume', noReset);
+      return h.assertAll([
+        ['a resume prints one line that opens LIMIT: with the count 2', resume.status === 0 && lineOf(resume).length === 1 && /refused 2 requests/.test(lineOf(resume)[0]), said(resume)],
+        ['a startup prints the same line', startup.status === 0 && lineOf(startup).length === 1, said(startup)],
+        ['a compaction\'s start prints no such line', compact.status === 0 && lineOf(compact).length === 0, said(compact)],
+        ['a refusal with no reset prints the line with the words that the entry names no reset, and no due time', bare.status === 0 && lineOf(bare).length === 1 && /the entry names no reset/.test(lineOf(bare)[0]) && /refused 1 request of this thread/.test(lineOf(bare)[0]), said(bare)],
+      ]);
+    },
+  },
+  {
+    name: 'limit told: in a launch folder that is an app\'s repository alone, with the dispatcher run from a planted copy of the hub, the line is printed at a typed message the same way',
+    guards: ['lt_print'],
+    run(m, dir, h) {
+      const app = planted(h, {}, 'app', h.tmp('dp-parent-'));
+      const hub = hubCopy(h, dir);
+      const tr = h.transcript([typed(h, 0, 'Go.'), modelReply(h, 1, 'planted-model'), limitRefusal(h, 2), limitRefusal(h, 3), typed(h, 4, 'Go.')]);
+      const r = disp(h, hub, 'UserPromptSubmit', { session_id: 'dp-alone-limit', transcript_path: tr, prompt: 'Go.' }, { launch: app.repo, env: { TIER_RECORD_DIR: h.tmp('tier-rec-') } });
+      const lines = r.stdout.split('\n').filter((l) => l.startsWith('LIMIT: '));
+      return h.assertAll([
+        ['the print holds one line that opens LIMIT: with the count 2', r.status === 0 && lines.length === 1 && /refused 2 requests/.test(lines[0]), said(r)],
+      ]);
+    },
+  },
+  {
+    name: 'limit told: a page written, then a refusal\'s own entry written after the page\'s last write, then a typed go-word: the button is refused with the words of the brief and sets no latch, and a final reply of a model that is not synthetic in its place passes',
+    guards: ['lt_brief'],
+    run(m, dir, h) {
+      const refused = pressButton(h, dir, [typed(h, 0, 'Draft the page.'), limitRefusal(h, 5), typed(h, 10, 'Go.')]);
+      const briefed = pressButton(h, dir, [typed(h, 0, 'Draft the page.'), briefReply(h, 5), typed(h, 10, 'Go.')]);
+      return h.assertAll([
+        ['with a refusal\'s own entry as the only text after the page\'s last write the button exits 2 with the words of the brief', held(refused.r, BRIEF), said(refused.r)],
+        ['no latch was written by that refusal', readdirSync(refused.w.latch).length === 0, readdirSync(refused.w.latch).join(',')],
+        ['with a final reply of a model that is not synthetic in its place the button passes the hold', passes(briefed.r), said(briefed.r)],
+      ]);
+    },
+  },
+  {
+    name: 'limit said: at the Stop event, through the dispatcher, in a launch folder that is an app\'s repository alone, a first reply after two refusals by a usage limit whose first line does not say so is refused with the words of that fault, and with the line it passes',
+    guards: ['ls_fault'],
+    run(m, dir, h) {
+      const parent = h.tmp('dp-parent-');
+      const app = planted(h, {}, 'app', parent);
+      const guard = readFileSync(join(dir, 'stop-guard.mjs'), 'utf8');
+      const hub = hubCopy(h, dir, [], { 'stop-guard.mjs': guard });
+      const tr = (text) => h.transcript([typed(h, 0, 'Go.'), modelReply(h, 1, 'planted-model'), limitRefusal(h, 2), limitRefusal(h, 3), typed(h, 4, 'Go.'), { type: 'assistant', timestamp: h.ts(5), message: { role: 'assistant', content: [{ type: 'text', text }] } }]);
+      const bad = disp(h, hub, 'Stop', { transcript_path: tr('The fence gained a check.\n\nState: finished') }, { launch: app.repo });
+      const good = disp(h, hub, 'Stop', { transcript_path: tr('A usage limit refused this thread from 10:00 California time. The fence gained a check.\n\nState: finished') }, { launch: app.repo });
+      return h.assertAll([
+        ['the reply with no line is refused with exit 2 and the words of the fault', bad.status === 2 && /^- its first line does not say that a usage limit refused this thread and when\. The record shows 2 refusals/m.test(bad.stderr), said(bad)],
+        ['the same reply with the line in its first line passes', passes(good), said(good)],
+      ]);
+    },
+  },
 ];
 
 export const plants = {
@@ -4020,4 +4116,8 @@ export const plants = {
   cn_named_drive_refuse: ["  if (/drive/i.test(parts.server)) return driveRead(p, name);\n", "  if (/drive/i.test(parts.server) && name !== 'download_file_content') return driveRead(p, name);\n", 'hook-dispatch.mjs'],
   cn_named_other: ["  ['mail', 'download_gmail_attachment'],\n", '', 'hook-dispatch.mjs'],
   cn_named_server: ['tool === name && s.includes(part));\n', 'tool === name);\n', 'hook-dispatch.mjs'],
+  lt_print: ["    if (!p.agent_id) { try { const limit = limitLine(p); if (limit) process.stdout.write(`${limit}\\n`); } catch { /* the message is answered without the line */ } }", '    if (false) { try { const limit = limitLine(p); if (limit) process.stdout.write(`${limit}\\n`); } catch { /* the message is answered without the line */ } }', 'hook-dispatch.mjs'],
+  lt_reply: ["    if (e.message?.model !== '<synthetic>') { out = []; continue; }\n", "    if (e.message?.model !== '<synthetic>') continue;\n", 'hook-dispatch.mjs'],
+  lt_due: ["'the entry names no reset' : `${californiaStamp(last.resetsAt)} California time`;", "'the entry names no reset' : `${californiaStamp(last.at)} California time`;", 'hook-dispatch.mjs'],
+  lt_brief: ["e.agentId || e.message?.model === '<synthetic>' || !Array.isArray(e.message?.content)) return;\n    const key", "e.agentId || !Array.isArray(e.message?.content)) return;\n    const key", 'hook-dispatch.mjs'],
 };

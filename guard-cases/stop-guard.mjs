@@ -43,6 +43,19 @@ const readOf = (id, text, isError = false, command = 'git log') => [
 ];
 // A reply written by a model id, carried on the entry as given.
 const replyBy = (h, dir, model, text) => run(h, dir, [ask, { type: 'assistant', message: { role: 'assistant', model, content: [{ type: 'text', text }] } }]);
+// A refusal by a usage limit as the record shows it: an assistant entry with text, the model `<synthetic>`, `apiError` reading usage_limit_reached
+// and the reset in seconds, computed from a date written out. `agent` gives it an agent id; `reset: false` leaves the reset out.
+const LIMIT_AT = '2026-12-02T18:44:00Z';
+const LIMIT_AT_LATER = '2026-12-02T19:30:00Z';
+const LIMIT_LINE = 'A usage limit refused this thread from December 2, 10:44 California time, and it was due back at December 4, 08:00.';
+const limitEntry = (stamp, o = {}) => ({
+  type: 'assistant',
+  timestamp: stamp,
+  ...(o.agent ? { agentId: 'planted-agent' } : {}),
+  message: { role: 'assistant', model: '<synthetic>', content: [{ type: 'text', text: 'planted limit words' }] },
+  apiError: 'usage_limit_reached',
+  apiErrorParams: { rate_limit_info: { status: 'rejected', ...(o.reset === false ? {} : { resetsAt: Date.parse('2026-12-04T16:00:00Z') / 1000 }), rateLimitType: 'five_hour' } },
+});
 
 export const cases = [
   {
@@ -643,11 +656,93 @@ export const cases = [
       ]);
     },
   },
+  {
+    name: 'limit said: a first reply after two refusals by a usage limit is refused where its first line does not hold the word limit and a time, with the line to use in California time from the first refusal and the newest reset, and passes where it does, with a time on a later line still refused',
+    guards: ['ls_fault'],
+    run(m, dir, h) {
+      const earlier = say('An earlier reply.\n\nState: finished');
+      const plain = 'The list was changed.\n\nState: finished';
+      const said = `${LIMIT_LINE} The list was changed.\n\n${STATE}`;
+      const bare = run(h, dir, [ask, earlier, limitEntry(LIMIT_AT), limitEntry(LIMIT_AT_LATER), ask, say(plain)]);
+      const withLine = run(h, dir, [ask, earlier, limitEntry(LIMIT_AT), limitEntry(LIMIT_AT_LATER), ask, say(said)]);
+      const none = run(h, dir, [ask, earlier, ask, say(plain)]);
+      const laterTime = run(h, dir, [ask, earlier, limitEntry(LIMIT_AT), limitEntry(LIMIT_AT_LATER), ask, say(`${LIMIT_LINE}\n\nThe list was changed at 09:15.\n\n${STATE}`)]);
+      const wordOnly = run(h, dir, [ask, earlier, limitEntry(LIMIT_AT), ask, say(`A usage limit refused this thread.\n\n${plain}`)]);
+      return h.assertAll([
+        ['a reply with no line after two refusals is refused with the words of the fault', refused(bare, /^- its first line does not say that a usage limit refused this thread and when\. The record shows 2 refusals by a usage limit/m), bare.status + bare.stderr],
+        ['the refusal gives the line to use, with the first refusal and the newest reset in California time', bare.stderr.includes(`Open the reply with this line: ${LIMIT_LINE} A first line that holds the word limit and a time of day lifts this`), bare.stderr],
+        ['it is the only fault', /^STOP REFUSED: this reply has 1 fault\./.test(bare.stderr), bare.stderr],
+        ['a first line with the word limit and a time passes, and its times draw no refusal under the clock rule', withLine.status === 0, withLine.status + withLine.stderr],
+        ['no refusal in the record passes', none.status === 0, none.status + none.stderr],
+        ['a time of day on a later line is still refused under the clock rule', refused(laterTime, /time of day \(09:15\)/) && !/does not say that a usage limit/.test(laterTime.stderr), laterTime.status + laterTime.stderr],
+        ['a first line with the word limit and no time is refused', refused(wordOnly, /does not say that a usage limit refused this thread/), wordOnly.status + wordOnly.stderr],
+      ]);
+    },
+  },
+  {
+    name: 'limit said: a refusal entry that carries an agent id alone is not counted, and a refusal with no reset is counted with the line that ends after California time',
+    guards: ['ls_agent', 'ls_fault'],
+    run(m, dir, h) {
+      const earlier = say('An earlier reply.\n\nState: finished');
+      const plain = 'The list was changed.\n\nState: finished';
+      const agentOnly = run(h, dir, [ask, earlier, limitEntry(LIMIT_AT, { agent: true }), ask, say(plain)]);
+      const noReset = run(h, dir, [ask, earlier, limitEntry(LIMIT_AT, { reset: false }), ask, say(plain)]);
+      const noResetSaid = run(h, dir, [ask, earlier, limitEntry(LIMIT_AT, { reset: false }), ask, say(`A usage limit refused this thread from December 2, 10:44 California time. The list was changed.\n\n${STATE}`)]);
+      return h.assertAll([
+        ['with an agent\'s refusal alone the fault is not judged', agentOnly.status === 0, agentOnly.status + agentOnly.stderr],
+        ['a refusal with no reset is counted and refused', refused(noReset, /^- its first line does not say that a usage limit refused this thread and when\. The record shows 1 refusal by a usage limit/m), noReset.status + noReset.stderr],
+        ['the line to use ends with a full stop after California time and names no due time', noReset.stderr.includes('this line: A usage limit refused this thread from December 2, 10:44 California time. A first line') && !/due back at/.test(noReset.stderr), noReset.stderr],
+        ['that line passes', noResetSaid.status === 0, noResetSaid.status + noResetSaid.stderr],
+      ]);
+    },
+  },
+  {
+    name: 'limit said: a compaction after the refusals, or before them, makes the first reply say both, and one first line that holds the word compacted, the word limit and a time passes both faults; an entry whose model reads synthetic is no reply before',
+    guards: ['ls_synthetic', 'ls_fault'],
+    run(m, dir, h) {
+      const earlier = say('An earlier reply.\n\nState: finished');
+      const plain = 'The list was changed.\n\nState: finished';
+      const limitOnly = `${LIMIT_LINE} The list was changed.\n\n${STATE}`;
+      const both = `Compacted at 14:07 California time. ${LIMIT_LINE} The list was changed.\n\n${STATE}`;
+      const after = [ask, earlier, limitEntry(LIMIT_AT), limitEntry(LIMIT_AT_LATER), boundary, compactSummary, ask];
+      const before = [ask, earlier, boundary, compactSummary, limitEntry(LIMIT_AT), limitEntry(LIMIT_AT_LATER), ask];
+      const afterLimitOnly = run(h, dir, [...after, say(limitOnly)]);
+      const afterBoth = run(h, dir, [...after, say(both)]);
+      const beforeLimitOnly = run(h, dir, [...before, say(limitOnly)]);
+      const beforeBoth = run(h, dir, [...before, say(both)]);
+      const beforeBare = run(h, dir, [...before, say(plain)]);
+      return h.assertAll([
+        ['a compaction after the refusals and a first line with the limit and no compaction word is refused for the compaction', refused(afterLimitOnly, /does not say that the session was compacted/) && !/does not say that a usage limit/.test(afterLimitOnly.stderr), afterLimitOnly.status + afterLimitOnly.stderr],
+        ['one first line that holds both passes both faults after the refusals', afterBoth.status === 0, afterBoth.status + afterBoth.stderr],
+        ['a compaction before the refusals and a first line with the limit alone is refused for the compaction', refused(beforeLimitOnly, /does not say that the session was compacted/) && !/does not say that a usage limit/.test(beforeLimitOnly.stderr), beforeLimitOnly.status + beforeLimitOnly.stderr],
+        ['one first line that holds both passes both faults before the refusals', beforeBoth.status === 0, beforeBoth.status + beforeBoth.stderr],
+        ['a compaction before the refusals and a bare reply is refused for both faults', refused(beforeBare, /does not say that the session was compacted/) && /does not say that a usage limit/.test(beforeBare.stderr) && /^STOP REFUSED: this reply has 2 faults\./.test(beforeBare.stderr), beforeBare.status + beforeBare.stderr],
+      ]);
+    },
+  },
+  {
+    name: 'limit said: a reply that this guard refused for the fault, followed by a reply that carries the line, passes, a follow-up without it is refused again, and a reply of a later turn with no line is not asked again',
+    guards: ['ls_fault', 'last_catch_refused_reply'],
+    run(m, dir, h) {
+      const earlier = say('An earlier reply.\n\nState: finished');
+      const plain = 'The list was changed.\n\nState: finished';
+      const said = `${LIMIT_LINE} The list was changed.\n\n${STATE}`;
+      const refusals = [limitEntry(LIMIT_AT), limitEntry(LIMIT_AT_LATER)];
+      const followLine = run(h, dir, [ask, earlier, ...refusals, ask, say(plain), feedback, ours, say(said)], { stop_hook_active: true });
+      const followBare = run(h, dir, [ask, earlier, ...refusals, ask, say(plain), feedback, ours, say(plain)], { stop_hook_active: true });
+      const laterTurn = run(h, dir, [ask, earlier, ...refusals, ask, say(said), ask, say(plain)]);
+      return h.assertAll([
+        ['the follow-up that carries the line passes', followLine.status === 0, followLine.status + followLine.stderr],
+        ['the follow-up that does not carry it is refused again', refused(followBare, /does not say that a usage limit refused this thread/), followBare.status + followBare.stderr],
+        ['a reply of a later turn with no line is not asked again', laterTurn.status === 0, laterTurn.status + laterTurn.stderr],
+      ]);
+    },
+  },
 ];
 
 const lastCatchPlants = {
   last_catch_compaction: ['if (!said) faults.push(`its first line does not say that the session was compacted', 'if (false) faults.push(`its first line does not say that the session was compacted', 'stop-guard.mjs'],
-  last_catch_refused_reply: ['if (isFinalReply(entries[i]) && !refusedAfter(i)) { from = i; break; }', 'if (isFinalReply(entries[i])) { from = i; break; }', 'stop-guard.mjs'],
+  last_catch_refused_reply: ['if (isFinalReply(entries[i]) && !refusedAfter(i)) return i;', 'if (isFinalReply(entries[i])) return i;','stop-guard.mjs'],
   last_catch_claim: ['if (claimed) faults.push(`it says what state something is in', 'if (false) faults.push(`it says what state something is in', 'stop-guard.mjs'],
   last_catch_read: ['if (!inTurn.results.length) {', 'if (true) {', 'stop-guard.mjs'],
   last_catch_think: ['CLAIM.test(s) && !(THINK.test(s) && asksCheck));', 'CLAIM.test(s));', 'stop-guard.mjs'],
@@ -673,6 +768,9 @@ const lastCatchBPlants = {
 
 export const plants = {
   ...lastCatchPlants,
+  ls_fault: ['if (!said) faults.push(`its first line does not say that a usage limit refused this thread', 'if (false) faults.push(`its first line does not say that a usage limit refused this thread', 'stop-guard.mjs'],
+  ls_agent: ["e.type !== 'assistant' || !isMain(e) || !isSynthetic(e) || e.apiError", "e.type !== 'assistant' || !isSynthetic(e) || e.apiError", 'stop-guard.mjs'],
+  ls_synthetic: ['isMain(e) && !isSynthetic(e) && !hasToolUse(e)', 'isMain(e) && !hasToolUse(e)', 'stop-guard.mjs'],
   ...lastCatchBPlants,
   wake_fault: ['if (out > 0) faults.push(`its run has no wake.', 'if (false) faults.push(`its run has no wake.', 'stop-guard.mjs'],
   wake_before: ['    if (wakes.some((w) => w >= from)) continue;\n', '    if (wakes.length) continue;\n', 'stop-guard.mjs'],
