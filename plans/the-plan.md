@@ -29,6 +29,7 @@ This page is made from `PROGRAM.md` by the list's own tool, `node program.mjs st
 - 25. What was retired on 12 November 2026, judged again from the record. P-678 open, P-682 open, P-684 open, P-687 open, P-688 open, P-689 open, P-691 open, P-696 open, P-699 open, P-700 open, P-701 open, P-702 open, P-703 open, P-704 open, P-705 open, P-706 open, P-707 open, P-708 open, P-715 open, P-716 open, P-717 open, P-718 open.
 - 26. What the runs of 2 December 2026 found and left. P-725 open, P-726 open, P-727 open, P-728 open, P-729 open, P-730 open, P-731 open, P-732 open, P-733 open.
 - 27. What the runs of 4 and 5 December 2026 found and left. P-737 open, P-738 open, P-739 open, P-740 open, P-741 open, P-742 open.
+- 28. Two pages drawn on 28 and 29 December 2026 and not yet run, kept in the folder plans/held. P-743 open.
 
 ## Landed
 

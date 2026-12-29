@@ -41,3 +41,4 @@ is a site change — verify the rendered page before pushing.
 - `SECURITY.md`, `PALETTES.md`, `METADATA.md`, `COLDREAD.md` and `ACCESSIBILITY.md`: reference pages.
 - `archive/`: the pages of the way of working before 12 November 2026, as they were written. They are active project files, read wherever work is judged against what was built and why.
 - `plans/retired/`: each thing the rebuild of 12 November 2026 retired, one entry for each, gathered from the ledger, the old pages, the lessons and the live tree, to be judged again from the record.
+- `plans/held/`: pages that were drawn and have not run, and findings that are not yet filed, kept here so that a replaced container cannot lose them. A session looks in the folder before it draws a page, and the finding that names the folder says what empties it.
